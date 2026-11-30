@@ -3239,7 +3239,7 @@ loadZenders().then(() => {
   B.insertBefore(bar, B.firstChild);
   $("teller").hidden = true;
   const menu = maak("div", "nl-menu"); menu.setAttribute("role", "menu");
-  menu.innerHTML = `<button type="button" data-tab="stops">${svg(ICO.stops)}Speellijst (straks te horen)</button><button type="button" data-tab="info">${svg(ICO.info)}Info en privacy</button><a href="app/">${svg(ICO.app)}App voor je tv</a>`;
+  menu.innerHTML = `<button type="button" data-tab="verzoek">${svg(ICO.verzoek)}Verzoekje doen</button><button type="button" data-tab="info">${svg(ICO.info)}Info en privacy</button><a href="app/">${svg(ICO.app)}App voor je tv</a>`;
   B.appendChild(menu);
   const menuOpen = (aan) => { B.classList.toggle("nl-menu-open", aan); burger.setAttribute("aria-expanded", String(aan)); };
   burger.addEventListener("click", (e) => { e.stopPropagation(); menuOpen(!B.classList.contains("nl-menu-open")); });
@@ -3320,7 +3320,7 @@ loadZenders().then(() => {
   // tabbalk (telefoon)
   const IC = ICO;
   const tabs = maak("nav", "nl-tabs"); tabs.setAttribute("aria-label", "Onderdelen");
-  [["home", "Home"], ["programma", "Programma"], ["verzoek", "Verzoekje"], ["top5", "Top 5"]].forEach(([k, t]) => {
+  [["home", "Home"], ["programma", "Programma"], ["stops", "Speellijst"], ["top5", "Top 5"]].forEach(([k, t]) => {
     const b = maak("button", "", `${svg(IC[k])}<span>${t}</span>`); b.type = "button"; b.dataset.tab = k; tabs.appendChild(b);
   });
   B.appendChild(tabs);
