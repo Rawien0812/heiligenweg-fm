@@ -1113,6 +1113,22 @@ body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
   body.nl:not(.tv):not(.nl-mob) .dash > .tv { width: min(100%, calc((100dvh - 470px) * 16 / 9)); }
 }
 @media (prefers-reduced-motion: reduce) { body.nl .nl-menu { transition: none; } }
+/* ---------- Doneerkaart onder "Straks te horen" (instelbaar in /beheer/ → Teksten) ---------- */
+.nl-doneer { display: none; }
+body.nl:not(.tv) .nl-doneer:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; margin-top: 16px; padding: 16px; border-radius: 16px;
+  background: linear-gradient(135deg, #fff4e8, #ffe6e1); box-shadow: inset 0 0 0 1px #ffd9cc; }
+.nl-doneer .d-ic { grid-row: 1 / 3; width: 52px; height: 52px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 1.6rem; box-shadow: 0 4px 12px rgba(232,32,42,.15); position: relative; }
+.nl-doneer .d-ic::before, .nl-doneer .d-ic::after { content: ""; position: absolute; top: -6px; width: 3px; height: 10px; border-radius: 3px; background: rgba(138,138,148,.45); animation: nlStoom 2.4s ease-in-out infinite; }
+.nl-doneer .d-ic::before { left: 20px; } .nl-doneer .d-ic::after { left: 28px; animation-delay: .8s; }
+@keyframes nlStoom { 0% { transform: translateY(4px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
+.nl-doneer b { font: 700 .95rem/1.25 var(--nl-sans); color: var(--nl-ink); }
+.nl-doneer p { margin: 0; font: 400 .78rem/1.4 var(--nl-sans); color: #6b6b75; }
+.nl-doneer a { grid-column: 1 / -1; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 999px; text-decoration: none;
+  background: var(--nl-grad); color: #fff; font: 700 .9rem/1 var(--nl-sans); box-shadow: 0 8px 18px -6px rgba(232,32,42,.55); transition: transform .15s; }
+.nl-doneer a:hover { transform: translateY(-1px); }
+.nl-doneer small { grid-column: 1 / -1; text-align: center; font: 400 .7rem/1.3 var(--nl-sans); color: #9a9aa4; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .nl-doneer .d-ic::before, .nl-doneer .d-ic::after { animation: none; display: none; } }
+
 /* =================== Tv-skin in de nieuwe look (wit/rood, nu on-air) — © Rawien Paltoe ===================
    Licht voor tv-sticks: geen wazige achtergronden of zware animaties. */
 .nl-tvkaart { display: none; }
@@ -1871,6 +1887,7 @@ async function loadZenders() {
   TV_FOTO = !(data.site && data.site.tvbeeld === "video");
   if (data.site && data.site.jingles) JINGLES = { aan: !!data.site.jingles.aan, elke: Math.max(2, +data.site.jingles.elke || 5), lijst: Array.isArray(data.site.jingles.lijst) ? data.site.jingles.lijst.filter((j) => j && j.pad) : [] };
   toonMededeling(data.site && data.site.mededeling);
+  toonDoneer(data.site);
   if (typeof tvIntroVersie === "function") tvIntroVersie(data.site && data.site.tvstart_v);
   // beheer → TV: dimmen
   const pct = (v, std) => { const n = parseFloat(v); return isFinite(n) ? Math.max(0, Math.min(90, n)) / 100 : std; };
@@ -2770,6 +2787,25 @@ function speelJingle() {
   a.play().catch(terug);
 }
 // ---------- Mededeling: lopende tekst op de site en de tv (instelbaar in /beheer/) ----------
+
+// ---------- Doneerkaart: alleen zichtbaar als er in /beheer/ een link is ingevuld ----------
+function toonDoneer(site) {
+  const sec = document.querySelector("section.stops"); if (!sec) return;
+  let k = document.querySelector(".nl-doneer");
+  if (!k) {
+    k = document.createElement("aside"); k.className = "nl-doneer"; k.hidden = true;
+    k.innerHTML = '<span class="d-ic" aria-hidden="true"></span><b></b><p></p><a target="_blank" rel="noopener"></a><small>Vrijwillig · je betaalt veilig via je eigen bank of app</small>';
+    sec.appendChild(k);
+  }
+  const s = site || {}, link = String(s.doneer_link || "").trim();
+  k.hidden = !/^https:\/\//i.test(link);
+  if (k.hidden) return;
+  const ic = String(s.doneer_icoon || "").trim() || "☕";
+  k.querySelector(".d-ic").textContent = ic;
+  k.querySelector("b").textContent = s.doneer_titel || "Trakteer de studio op een koffie";
+  k.querySelector("p").textContent = s.doneer_tekst || "De radio is gratis en zonder reclame. Een kleine bijdrage houdt ons in de lucht.";
+  const a = k.querySelector("a"); a.href = link; a.textContent = `${ic} ${s.doneer_knop || "Trakteer"}`;
+}
 function toonMededeling(m) {
   const el = $("meded"); if (!el) return;
   const vandaag = new Date().toISOString().slice(0, 10);
