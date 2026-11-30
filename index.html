@@ -978,7 +978,11 @@ body.nl:not(.tv) .livedot { background: var(--nl-rood); }
 .nl-info p { margin: 0 0 6px; max-width: none; }
 .nl-info .sig { font: 600 .78rem/1.3 var(--nl-sans); color: var(--nl-ink); display: block; }
 .nl-info .star { display: none; }
-body.nl:not(.tv) .unmute { background: var(--nl-grad); color: #fff; font: 700 1rem/1 var(--nl-sans); }
+body.nl:not(.tv) .unmute { background: var(--nl-grad); color: #fff; font: 700 1.05rem/1 var(--nl-sans); padding: 16px 24px; white-space: nowrap; max-width: calc(100vw - 32px); box-shadow: 0 14px 30px -8px rgba(232,32,42,.6); }
+body.nl:not(.tv) .unmute svg { width: 26px; height: 26px; }
+body.nl.nl-hint:not(.tv) .note { display: block !important; position: fixed; z-index: 25; left: 50%; top: 96px; transform: translateX(-50%); width: min(92vw, 460px);
+  background: var(--nl-ink); color: #fff; border-radius: 14px; padding: 12px 16px; font: 500 .85rem/1.4 var(--nl-sans); box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+body.nl.nl-hint:not(.tv) .note a { color: #ffb199; }
 
 /* ---------- telefoon en tablet staand: app met tabbalk onderin ---------- */
 body.nl.nl-mob:not(.tv) { grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "bar" "med" "main" "tabs"; }
@@ -3007,7 +3011,7 @@ vStart();
 // Browsers staan geluid pas toe na een tik/klik. Lukt starten met geluid niet, dan start de radio stil
 // en zet de eerste tik, klik of toets ergens op de pagina het geluid aan.
 const AUTOPLAY = true;
-let autoMuted = false, slikKlik = false;
+let autoMuted = false, slikKlik = false, autoMislukt = false;
 var lijstTv = false;
 function isAan() { try { const s2 = player.getPlayerState(); return s2 === YT.PlayerState.PLAYING || s2 === YT.PlayerState.BUFFERING; } catch (e) { return false; } }
 let autoPogingen = 0;
@@ -3018,14 +3022,14 @@ function autoStart() {
     try { player.mute(); player.playVideo(); } catch (e) {}
     setTimeout(() => {
       if (isAan()) toonGeluidKnop();
-      else if (isTv() && ++autoPogingen < 5) { autoMuted = false; applyVolume(); setText("lcdTitle", "Radio start…"); try { player.playVideo(); } catch (e) {} autoStart(); }   // tv: nog een paar keer proberen
-      else { autoMuted = false; applyVolume(); document.body.classList.remove("autostart"); setText("lcdTitle", isTv() ? "Druk op OK om te starten" : "Tik op ▶ om te starten"); }
+      else if (++autoPogingen < 5) { autoMuted = false; applyVolume(); setText("lcdTitle", "Radio start…"); try { player.playVideo(); } catch (e) {} autoStart(); }   // tv: nog een paar keer proberen
+      else { autoMuted = false; applyVolume(); autoMislukt = !isTv(); document.body.classList.remove("autostart"); setText("lcdTitle", isTv() ? "Druk op OK om te starten" : "Tik ergens om de radio te starten"); }
     }, 1500);
   }, 1800);
 }
 function toonGeluidKnop() {
   if (!autoMuted) return;                       // al getikt in de tussentijd: knop niet (meer) tonen
-  $("unmuteTxt").textContent = isTv() ? "Druk op OK voor geluid" : "Tik voor geluid";
+  $("unmuteTxt").textContent = isTv() ? "Druk op OK voor geluid" : "De radio speelt · tik voor geluid";
   $("unmuteBtn").hidden = false;
 }
 function geluidAan() {
@@ -3038,7 +3042,8 @@ function geluidAan() {
   setTimeout(() => {
     try {
       if (ready && !prefs.muted && player.isMuted && player.isMuted()) {
-        setNote("Geen geluid? Tik één keer op de video hieronder (of op het luidspreker-icoon van YouTube) om het geluid aan te zetten.");
+        setNote("Geen geluid? Tik één keer op de video (of op het luidspreker-icoon van YouTube) om het geluid aan te zetten.");
+        document.body.classList.add("nl-hint"); setTimeout(() => document.body.classList.remove("nl-hint"), 12000);
         const sc = document.querySelector(".screen"); if (sc && !isTv()) sc.scrollIntoView({ behavior: "smooth", block: "center" });
       }
     } catch (e) {}
@@ -3048,6 +3053,13 @@ function geluidAan() {
 }
 // De eerste aanraking waar dan ook zet het geluid aan (en pauzeert dus niet per ongeluk).
 ["pointerdown", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (autoMislukt && !autoMuted) {                 // automatisch starten lukte niet: eerste tik ergens start de radio met geluid
+    autoMislukt = false;
+    if (e.target && e.target.closest && e.target.closest("#play, #nlMplay, #vSpeel, .nl-kaart, .list button, .t5 button")) return;   // die knoppen starten zelf al
+    userWants = true; wantPlay = true;
+    try { if (ready) player.playVideo(); } catch (x) {}
+    return;
+  }
   if (!autoMuted) return;
   if (e.target && e.target.closest && e.target.closest("#play, #tvStart, #mute, #vSpeel")) slikKlik = true;
   if (ev === "keydown") { e.preventDefault(); e.stopImmediatePropagation(); }   // eerste toets = alleen geluid aan
