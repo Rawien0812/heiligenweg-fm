@@ -750,9 +750,161 @@ body.kop-uit .strip::after, body.kop-uit .fringe, body.kop-uit .pennant, body.ko
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
 }
+/* =================== Eén scherm (landingspagina) — © Rawien Paltoe ===================
+   Alles past op het scherm: kopbalk, uitzicht door de voorruit met de tv, dashboard met het hifi-display,
+   en de lijsten (Haltes · Top 5 · Programma) als tabbladen. De pagina zelf scrollt niet; lange lijsten scrollen in hun eigen vak.
+   Alleen voor de gewone site: de tv-modus (body.tv) blijft zoals hij is. */
+.ls-tabs, .ls-sluit { display: none; }
+body.ls:not(.tv) {
+  height: 100vh; height: 100dvh; overflow: hidden; padding: 0;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "kop" "med" "main" "voet";
+}
+body.ls:not(.tv) > header.strip { grid-area: kop; }
+body.ls:not(.tv) > .meded { grid-area: med; margin: 6px auto 0; }
+body.ls:not(.tv) > main { grid-area: main; }
+body.ls:not(.tv) > footer { grid-area: voet; }
+body.ls:not(.tv) > .fringe, body.ls:not(.tv) > .flagbar { display: none; }
+
+/* kopbalk: één regel */
+body.ls:not(.tv) header.strip .wrap { max-width: none; display: flex; align-items: center; gap: 14px 18px; padding: 8px max(16px, env(safe-area-inset-left, 0px)); text-align: left; justify-items: initial; flex-wrap: nowrap; }
+body.ls:not(.tv) header.strip h1 { font-size: clamp(1.4rem, 2.6vw, 2.3rem); margin: 0; line-height: 1; white-space: nowrap; order: 1; }
+body.ls:not(.tv) header.strip .route { order: 2; font-size: .78rem; padding: 4px 10px; white-space: nowrap; }
+body.ls:not(.tv) header.strip .tag { display: none; }
+body.ls:not(.tv) header.strip .teller { order: 3; margin-left: auto; }
+body.ls:not(.tv) header.strip .countdown { order: 4; font-size: .82rem; padding: 6px 12px; margin: 0; white-space: nowrap; }
+
+/* hoofdvlak: uitzicht (voorruit + tv), dashboard (display + knoppen) en de lijsten */
+body.ls:not(.tv) > main.wrap {
+  max-width: none; margin: 0; min-height: 0; overflow: hidden;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 10px 14px;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 420px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "view tabs" "view paneel" "dash paneel";
+}
+body.ls:not(.tv) .dash, body.ls:not(.tv) .dash > .tv { display: contents; }
+body.ls:not(.tv) .windshield { grid-area: view; margin: 0; aspect-ratio: auto; min-height: 0; height: 100%; border-width: 6px; border-radius: 22px 22px 8px 8px; }
+body.ls:not(.tv) .windshield::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.05), rgba(0,0,0,.45)); pointer-events: none; }
+body.ls:not(.tv) .screen { grid-area: view; z-index: 2; align-self: center; justify-self: center; aspect-ratio: 16 / 9;
+  width: min(86%, calc(var(--ls-view-h, 400px) * .82 * 16 / 9)); max-width: none; border-width: 5px; box-shadow: 0 0 0 3px var(--gold-deep), 0 14px 40px rgba(0,0,0,.55); }
+body.ls:not(.tv) .radio { grid-area: dash; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 360px); gap: 10px; align-items: stretch; padding: 10px; }
+body.ls:not(.tv) .radio > .vfd { grid-column: 1; grid-row: 1 / span 3; }
+body.ls:not(.tv) .radio > .presets, body.ls:not(.tv) .radio > .deckctl { grid-column: 2; }
+body.ls:not(.tv) .radio > .deckctl { align-self: end; }
+body.ls:not(.tv) .presets:has(> .preset:only-child) { display: none; }   /* maar één zender (LIVE): knop overbodig */
+body.ls:not(.tv) .vfd { padding: 10px 14px; gap: 8px; align-content: center; }
+body.ls:not(.tv) .vfd .v-credit { display: none; }               /* credits staan onderaan de pagina */
+body.ls:not(.tv) .v-spec { height: 74px; }
+body.ls:not(.tv) .v-seg svg { max-height: 50px; }
+body.ls:not(.tv) .v-title canvas { height: 38px; }
+
+/* de lijsten als tabbladen */
+body.ls:not(.tv) .ls-tabs { grid-area: tabs; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1px solid rgba(246,198,74,.35); }
+body.ls:not(.tv) .ls-tabs button { flex: 1; border: 0; border-radius: 9px; padding: 9px 6px; background: transparent; color: var(--cream, #f4f7f2);
+  font: 700 .9rem/1 var(--body, system-ui); cursor: pointer; white-space: nowrap; }
+body.ls:not(.tv) .ls-tabs button[aria-selected="true"] { background: var(--gold); color: #2a1a00; }
+body.ls:not(.tv) .ls-tabs button[data-tab="info"] { display: none; }
+body.ls:not(.tv):has(#top5[hidden]) .ls-tabs button[data-tab="top5"], body.ls:not(.tv):has(#programma[hidden]) .ls-tabs button[data-tab="programma"] { display: none; }
+body.ls:not(.tv) .stops, body.ls:not(.tv) .programma, body.ls:not(.tv) .top5 {
+  grid-area: paneel; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+  background: rgba(8, 20, 12, .82); border: 2px solid var(--gold-deep); border-radius: 14px; padding: 12px; }
+body.ls:not(.tv)[data-tab="stops"] .programma, body.ls:not(.tv)[data-tab="stops"] .top5,
+body.ls:not(.tv)[data-tab="top5"] .stops, body.ls:not(.tv)[data-tab="top5"] .programma,
+body.ls:not(.tv)[data-tab="programma"] .stops, body.ls:not(.tv)[data-tab="programma"] .top5,
+body.ls:not(.tv)[data-tab="info"] .stops, body.ls:not(.tv)[data-tab="info"] .top5, body.ls:not(.tv)[data-tab="info"] .programma { display: none; }
+body.ls:not(.tv) .stops h2, body.ls:not(.tv) .programma h2, body.ls:not(.tv) .top5 h3 { display: none; }
+body.ls:not(.tv) .stops .sub, body.ls:not(.tv) .programma .sub { font-size: .85rem; margin: 0 0 10px; }
+
+/* voet: één rustige regel */
+body.ls:not(.tv) > footer.wrap { max-width: none; padding: 4px max(16px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; flex-wrap: nowrap; align-items: baseline; font-size: .72rem; }
+body.ls:not(.tv) > footer p { margin: 0; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+body.ls:not(.tv) > footer .sig .star { display: none; }
+body.ls:not(.tv) > footer .sig { font: 700 .72rem/1.3 var(--body, system-ui); letter-spacing: 0; text-transform: none; color: var(--gold); }
+/* korte meldingen (overgeslagen nummer e.d.) als klein label onderin de voorruit */
+body.ls:not(.tv) .note { grid-area: view; z-index: 3; align-self: end; justify-self: center; margin: 0 12px 12px; max-width: min(92%, 760px);
+  background: rgba(0,0,0,.72); color: #e9efe9; font-size: .74rem; line-height: 1.35; padding: 5px 12px; border-radius: 999px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ls:not(.tv) .note:empty { display: none; }
+
+/* ---------- telefoon en tablet (staand): alles onder elkaar, lijsten als schuifpaneel ---------- */
+@media (max-width: 700px), (max-height: 500px), (orientation: portrait) and (max-width: 1100px) {
+  body.ls:not(.tv) { grid-template-areas: "kop" "med" "main" "tabs"; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  body.ls:not(.tv) header.strip .route { display: none; }
+  body.ls:not(.tv) header.strip h1 { font-size: clamp(1.25rem, 6vw, 2rem); }
+  body.ls:not(.tv) header.strip .countdown { font-size: .72rem; padding: 5px 9px; }
+  @media (max-width: 600px) { body.ls:not(.tv) header.strip .countdown { display: none; } }
+  body.ls:not(.tv) header.strip .countdown .num { font-size: 1em; }
+  body.ls:not(.tv) > .meded { margin-top: 4px; font-size: .82rem; padding: 6px 12px; }
+  body.ls:not(.tv) > main.wrap {
+    overflow-y: auto; overscroll-behavior: contain; padding-top: 8px;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "view" "dash"; align-content: start;
+  }
+  body.ls:not(.tv) .windshield { height: calc((100vw - 32px - 30px) * .5625 + 30px); border-width: 5px; border-radius: 18px 18px 6px 6px; }   /* precies om de 16:9-video heen */
+  body.ls:not(.tv) .screen { width: calc(100% - 20px); margin: 10px; align-self: start; justify-self: center; max-height: none; }
+  body.ls:not(.tv) .note { margin-bottom: 4px; font-size: .68rem; }
+  body.ls:not(.tv) .radio { grid-template-columns: minmax(0, 1fr); padding: 8px; gap: 8px; }
+  body.ls:not(.tv) .radio > .vfd, body.ls:not(.tv) .radio > .presets, body.ls:not(.tv) .radio > .deckctl { grid-column: 1; grid-row: auto; }
+  body.ls:not(.tv) .vfd .v-ind, body.ls:not(.tv) .vfd .v-discs, body.ls:not(.tv) .vfd .v-right { display: none; }
+  body.ls:not(.tv) .vfd .v-mid { grid-template-columns: minmax(0, 1fr); }
+  body.ls:not(.tv) .v-spec { height: 52px; }
+  body.ls:not(.tv) .v-seg svg { max-height: 36px; }
+  body.ls:not(.tv) .deckctl { padding: 8px 10px; gap: 6px; }
+  /* tabbalk onderaan */
+  body.ls:not(.tv) .ls-tabs { grid-area: tabs; position: relative; z-index: 8; border-radius: 0; border: 0; border-top: 2px solid var(--gold-deep); background: #0a1a10;
+    padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); }
+  body.ls:not(.tv) .ls-tabs button[data-tab="info"] { display: block; }
+  body.ls:not(.tv) .ls-tabs button { padding: 10px 4px; font-size: .86rem; }
+  body.ls:not(.tv):not(.ls-open) .ls-tabs button[aria-selected="true"] { background: transparent; color: var(--cream, #f4f7f2); }
+  /* lijsten als paneel dat omhoog schuift */
+  body.ls:not(.tv) .stops, body.ls:not(.tv) .programma, body.ls:not(.tv) .top5, body.ls:not(.tv) > footer.wrap {
+    position: fixed; left: 0; right: 0; bottom: calc(52px + env(safe-area-inset-bottom, 0px)); z-index: 7; height: min(72dvh, calc(100dvh - 120px));
+    border-radius: 18px 18px 0 0; border: 2px solid var(--gold-deep); border-bottom: 0; background: #0b2413; padding: 46px 16px 16px;
+    overflow-y: auto; transform: translateY(105%); transition: transform .28s ease; box-shadow: 0 -12px 40px rgba(0,0,0,.5); display: block; }
+  body.ls:not(.tv) > footer.wrap { font-size: .85rem; gap: 10px; flex-direction: column; flex-wrap: wrap; }
+  body.ls:not(.tv) > footer p { white-space: normal; overflow: visible; }
+  body.ls.ls-open:not(.tv)[data-tab="stops"] .stops, body.ls.ls-open:not(.tv)[data-tab="top5"] .top5,
+  body.ls.ls-open:not(.tv)[data-tab="programma"] .programma, body.ls.ls-open:not(.tv)[data-tab="info"] > footer.wrap { transform: translateY(0); }
+  body.ls:not(.tv)[data-tab] .stops, body.ls:not(.tv)[data-tab] .top5, body.ls:not(.tv)[data-tab] .programma { display: block; }   /* niet verbergen: ze schuiven weg */
+  body.ls:not(.tv) .top5[hidden], body.ls:not(.tv) .programma[hidden] { display: none !important; }
+  body.ls.ls-open:not(.tv) .ls-sluit { display: grid; place-items: center; position: fixed; z-index: 9; right: 12px; bottom: calc(52px + env(safe-area-inset-bottom, 0px) + min(72dvh, calc(100dvh - 120px)) - 40px);
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--gold-deep); background: #12301c; color: #fff; font-size: 1rem; cursor: pointer; }
+  body.ls.ls-open:not(.tv)::after { content: ""; position: fixed; inset: 0; z-index: 6; background: rgba(0,0,0,.45); }
+}
+/* staande tablet: lijsten zichtbaar onder het dashboard (geen schuifpaneel) */
+@media (min-width: 701px) and (min-height: 501px) and (orientation: portrait) and (max-width: 1100px) {
+  body.ls:not(.tv) { grid-template-areas: "kop" "med" "main" "voet"; }
+  body.ls:not(.tv) > main.wrap { overflow: hidden; grid-template-rows: auto auto auto minmax(0, 1fr); grid-template-areas: "view" "dash" "tabs" "paneel"; }
+  body.ls:not(.tv) .ls-tabs { grid-area: tabs; position: static; border-radius: 12px; border: 1px solid rgba(246,198,74,.35); background: rgba(0,0,0,.35); padding: 4px; }
+  body.ls:not(.tv) .ls-tabs button[data-tab="info"] { display: none; }
+  body.ls:not(.tv):not(.ls-open) .ls-tabs button[aria-selected="true"] { background: var(--gold); color: #2a1a00; }
+  body.ls:not(.tv) .stops, body.ls:not(.tv) .programma, body.ls:not(.tv) .top5 {
+    position: static; transform: none; height: auto; border-radius: 14px; border: 2px solid var(--gold-deep); padding: 12px; box-shadow: none; transition: none; background: rgba(8,20,12,.82); }
+  body.ls:not(.tv)[data-tab="stops"] .top5, body.ls:not(.tv)[data-tab="stops"] .programma,
+  body.ls:not(.tv)[data-tab="top5"] .stops, body.ls:not(.tv)[data-tab="top5"] .programma,
+  body.ls:not(.tv)[data-tab="programma"] .stops, body.ls:not(.tv)[data-tab="programma"] .top5 { display: none; }
+  body.ls:not(.tv) > footer.wrap { display: flex; gap: 14px; position: static; transform: none; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; padding: 4px 16px 8px; flex-direction: row; flex-wrap: nowrap; font-size: .72rem; transition: none; }
+  body.ls:not(.tv) > footer p { white-space: nowrap; overflow: hidden; }
+  body.ls:not(.tv) .ls-sluit { display: none !important; }
+}
+/* liggende telefoon: video links, dashboard rechts */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.ls:not(.tv) > main.wrap { overflow: hidden; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "view dash"; align-content: stretch; }
+  body.ls:not(.tv) .windshield { height: 100%; }
+  body.ls:not(.tv) .screen { margin: 0; align-self: center; justify-self: center; width: min(92%, calc(var(--ls-view-h, 200px) * .86 * 16 / 9)); }
+  body.ls:not(.tv) .radio { overflow-y: auto; align-content: start; }
+  body.ls:not(.tv) > .meded { display: none !important; }
+  body.ls:not(.tv) header.strip .wrap { padding-block: 4px; }
+}
+/* lage schermen (kleine telefoons): spectrum weg, zodat alles past */
+@media (max-height: 720px) and (orientation: portrait) {
+  body.ls:not(.tv) .vfd .v-mid { display: none; }
+  body.ls:not(.tv) .vfd .v-top { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { body.ls:not(.tv) .stops, body.ls:not(.tv) .programma, body.ls:not(.tv) .top5, body.ls:not(.tv) > footer.wrap { transition: none; } }
 </style>
 </head>
-<body>
+<body class="ls">
 
 <header class="strip">
   <div class="wrap">
@@ -2706,6 +2858,47 @@ loadZenders().then(() => {
 }).catch(() => {
   setText("lcdTitle", "Zenders konden niet laden. Ververs de pagina.");
 });
+// ---------- Eén scherm: tabbladen voor de lijsten en de maat van het uitzicht ----------
+(function () {
+  const main = document.querySelector("main.wrap");
+  const tabs = document.createElement("nav"); tabs.className = "ls-tabs"; tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Lijsten");
+  [["stops", "Haltes"], ["top5", "Top 5"], ["programma", "Programma"], ["info", "Info"]].forEach(([k, t]) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.tab = k; b.textContent = t; b.setAttribute("role", "tab"); tabs.appendChild(b);
+  });
+  const sluit = document.createElement("button"); sluit.type = "button"; sluit.className = "ls-sluit"; sluit.setAttribute("aria-label", "Lijst sluiten"); sluit.textContent = "✕";
+  main.appendChild(tabs); document.body.appendChild(sluit);
+  const mq = window.matchMedia("(max-width: 700px), (max-height: 500px)");   // telefoon: lijsten als schuifpaneel
+  const klein = () => mq.matches;
+  const plaats = () => { const doel = klein() ? document.body : main; if (tabs.parentNode !== doel) doel.insertBefore(tabs, klein() ? sluit : null); if (!klein()) document.body.classList.remove("ls-open"); };
+  try { mq.addEventListener("change", plaats); } catch (e) { mq.addListener(plaats); }
+  function kies(k, open) {
+    document.body.dataset.tab = k;
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === k)));
+    document.body.classList.toggle("ls-open", !!open && klein());
+    try { localStorage.setItem("hfm-tab", k); } catch (e) {}
+  }
+  tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
+    if (klein() && document.body.classList.contains("ls-open") && document.body.dataset.tab === b.dataset.tab) { kies(b.dataset.tab, false); return; }
+    kies(b.dataset.tab, true);
+  });
+  sluit.addEventListener("click", () => kies(document.body.dataset.tab, false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("ls-open")) kies(document.body.dataset.tab, false); });
+  document.addEventListener("click", (e) => {                               // tik naast het paneel = sluiten
+    if (!document.body.classList.contains("ls-open")) return;
+    if (e.target.closest(".stops, .top5, .programma, footer, .ls-tabs, .ls-sluit")) return;
+    kies(document.body.dataset.tab, false);
+  });
+  plaats();
+  let start = "stops"; try { start = localStorage.getItem("hfm-tab") || "stops"; } catch (e) {}
+  if (start === "info" && !klein()) start = "stops";
+  kies(start, false);
+  // hoogte van het uitzicht doorgeven, zodat de tv er precies in past (16:9)
+  const ws = document.querySelector(".windshield");
+  const maat = () => { if (ws) document.documentElement.style.setProperty("--ls-view-h", ws.clientHeight + "px"); };
+  try { new ResizeObserver(maat).observe(ws); } catch (e) { window.addEventListener("resize", maat); }
+  maat();
+})();
 </script>
 </body>
 </html>
