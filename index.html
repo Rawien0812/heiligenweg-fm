@@ -1308,6 +1308,24 @@ function slechtNummer(title, dur, id) {
   return "";
 }
 let guardSkips = 0, noFadeKey = null;
+// ---------- Kapotte video's (verwijderd, account opgeheven, insluiten niet toegestaan): nooit meer draaien ----------
+const KAPOT_CODES = [100, 101, 150];
+let KAPOT = new Set();
+try { KAPOT = new Set(JSON.parse(localStorage.getItem("hfm-kapot") || "[]")); } catch (e) {}
+function meldKapot(vid, code, titel) {
+  if (!vid || !KAPOT_CODES.includes(+code)) return;
+  const nieuw = !KAPOT.has(vid);
+  KAPOT.add(vid); UIT.add(vid);
+  try { localStorage.setItem("hfm-kapot", JSON.stringify([...KAPOT].slice(-500))); } catch (e) {}
+  try {                                                  // uit de wachtrij van nu (alleen wat nog moet komen)
+    const z = STATIONS[st];
+    if (z && z.tracks) z.tracks = z.tracks.filter((tr, i) => i <= idx || !(tr && tr.id === vid));
+  } catch (e) {}
+  try {                                                  // melden, zodat /beheer/ hem uit de zenders haalt
+    if (nieuw && window.firebase && firebase.apps && firebase.apps.length)
+      firebase.app().database().ref("kapot/" + vid).set({ t: firebase.database.ServerValue.TIMESTAMP, c: +code, n: String(titel || "").slice(0, 120) }).catch(() => {});
+  } catch (e) {}
+}
 let TOP5 = [], askedId = null;
 const prefs = (() => {
   const def = { vol: 80, muted: false, shuffle: false, repeat: false };
@@ -1381,7 +1399,7 @@ function bronNaarTracks(n) {
   const bron = n.lijst || n.video;                       // van welk kanaal komt het (voor eerlijk mixen)
   const out = [Object.assign(bronNaarTrack(n), { bron })];
   if (n.lijst && Array.isArray(n.populair)) {
-    const weg = new Set(Array.isArray(n.uit) ? n.uit : []);
+    const weg = new Set([].concat(Array.isArray(n.uit) ? n.uit : [], [...KAPOT]));
     const hits = n.populair.filter((x) => x.video && !weg.has(x.video)).slice().sort((x, y) => (+y.views || 0) - (+x.views || 0));
     hits.forEach((x, k) => out.push({ id: x.video, t: x.titel || "Nummer", a: x.artiest || n.titel || "", views: +x.views || 0, bpm: +x.bpm || 0,
                                       bron, rang: hits.length > 1 ? k / (hits.length - 1) : 0 }));   // rang 0 = grootste hit van dít kanaal
@@ -1801,6 +1819,8 @@ async function loadZenders() {
   LIVE = Object.assign({ aan: true, knop: "Live", onder: "Alles door elkaar", volgorde: "mix", bpm_van: "", bpm_tot: "" }, (data.site && data.site.live) || {});
   UIT = new Set([].concat(LIVE.bronnen || [], ...(LIVE.blokken || []).map((b) => b.bronnen || []), ...(data.zenders || []).map((z) => z.nummers || []))
     .flatMap((n) => (n && Array.isArray(n.uit) ? n.uit : [])));
+  KAPOT.forEach((v) => UIT.add(v));
+  if (data.site && Array.isArray(data.site.kapot)) data.site.kapot.forEach((v) => UIT.add(v));
   TV_FOTO = !(data.site && data.site.tvbeeld === "video");
   if (data.site && data.site.jingles) JINGLES = { aan: !!data.site.jingles.aan, elke: Math.max(2, +data.site.jingles.elke || 5), lijst: Array.isArray(data.site.jingles.lijst) ? data.site.jingles.lijst.filter((j) => j && j.pad) : [] };
   toonMededeling(data.site && data.site.mededeling);
@@ -2128,10 +2148,11 @@ function setNote(text) {
 }
 function showError(code) {
   const tr = track();
+  const href = ($("ytLink") && $("ytLink").href) || "https://www.youtube.com";
   $("note").innerHTML = "";
   $("note").append(`Overgeslagen: “${tr.t}” (${YT_ERRORS[code] || "fout " + code}). `);
   const a = document.createElement("a");
-  a.href = $("ytLink").href; a.target = "_blank"; a.rel = "noopener"; a.id = "ytLink";
+  a.href = href; a.target = "_blank"; a.rel = "noopener"; a.id = "ytLink";
   a.textContent = "Open op YouTube ↗";
   $("note").append(a);
 }
@@ -2282,7 +2303,13 @@ window.onYouTubeIframeAPIReady = function () {
     events: {
       onReady: () => { readyB = true; players[1].mute(); },
       onStateChange: (e) => { if (e.target !== player) onBackState(e); },
-      onError: (e) => { if (e.target !== player) cancelFade(); },
+      onError: (e) => {
+        if (e.target === player) return;
+        const t = fade && fade.target;                   // het volgende nummer blijkt kapot: melden en uit de rij
+        const vid = t ? (t.list ? (plCache[t.list] || [])[t.index] : t.id) : null;
+        meldKapot(vid, e.data, "");
+        cancelFade();
+      },
     },
   });
   $("ytB").classList.add("back");
@@ -2356,6 +2383,7 @@ window.onYouTubeIframeAPIReady = function () {
       },
       onError: (e) => {
         if (e.target !== player) { cancelFade(); return; }
+        try { const h = huidig(); meldKapot(h.vid || (player.getVideoData && player.getVideoData().video_id), e.data, lcdRaw.lcdTitle); } catch (x) {}
         showError(e.data);
         if (track().list && !isLive()) {
           const list = player.getPlaylist && player.getPlaylist();

@@ -1012,9 +1012,16 @@ section.panel { border-radius: 14px; }
           </label>
           <div class="add"><button class="btn ghost" type="button" id="fbClear">Teller uitzetten</button></div>
           <label class="f" for="fbRules">Regels voor de database (stap 3)
-            <textarea id="fbRules" rows="14" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
+            <textarea id="fbRules" rows="20" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
   "rules": {
     "online": {
+      ".read": true,
+      "$id": {
+        ".write": true,
+        ".validate": "!newData.exists() || newData.hasChildren(['t'])"
+      }
+    },
+    "kapot": {
       ".read": true,
       "$id": {
         ".write": true,
@@ -1175,7 +1182,7 @@ async function login(t) {
     data.site = data.site || {}; data.zenders = data.zenders || [];
     store.set(token);
     $("loginPanel").hidden = true; $("editor").hidden = false; $("savebar").hidden = false;
-    fillSite(); renderZenders(); setDirty(false); naInloggen(); tvStartToon(); renderJingles();
+    fillSite(); renderZenders(); setDirty(false); naInloggen(); tvStartToon(); renderJingles(); setTimeout(ruimKapotOp, 1500);
   } catch (e) {
     $("loginMsg").className = "msg bad"; $("loginMsg").textContent = explain(e);
     $("helpBox").open = true;
@@ -2275,6 +2282,47 @@ async function haalTeller() {
   if (huidigePagina === "p-luisteraars") renderLuisteraars();
   markeerOnAir();
   const c = document.querySelector('.nav button[data-page="p-luisteraars"] .cnt'); if (c && tellerCache && !tellerCache.fout) c.textContent = tellerCache.online || "";
+}
+// ---------- Kapotte video's: door de site gemeld (verwijderd, account opgeheven, insluiten niet toegestaan) ----------
+// Bij het openen van beheer: uit alle zenders halen, op de kapot-lijst zetten en meteen opslaan.
+let kapotBezig = false;
+async function ruimKapotOp() {
+  const fb = data && data.site && data.site.teller && data.site.teller.firebase;
+  if (kapotBezig || !fb || !fb.databaseURL || !token) return;
+  kapotBezig = true;
+  try {
+    const url = fb.databaseURL.replace(/\/$/, "");
+    const r = await fetch(`${url}/kapot.json`);
+    if (!r.ok) return;
+    const gemeld = (await r.json()) || {};
+    const ids = Object.keys(gemeld).filter((v) => /^[\w-]{6,20}$/.test(v));
+    if (!ids.length) return;
+    const weg = new Set(ids);
+    let verwijderd = 0;
+    const loop = (x) => {                                // overal in zenders.json: losse nummers met dit video-id eruit
+      if (Array.isArray(x)) {
+        for (let i = x.length - 1; i >= 0; i--) {
+          const o = x[i];
+          if (o && typeof o === "object" && !Array.isArray(o) && (weg.has(o.video) || weg.has(o.id) && !o.lijst)) { x.splice(i, 1); verwijderd++; }
+          else loop(o);
+        }
+      } else if (x && typeof x === "object") Object.keys(x).forEach((k) => { if (k !== "kapot" && k !== "uit") loop(x[k]); });
+    };
+    loop(data);
+    data.site.kapot = [...new Set([].concat(data.site.kapot || [], ids))].slice(-3000);
+    const wasDirty = dirty;
+    renderZenders(); if (typeof renderOverzicht === "function" && huidigePagina === "overzicht") renderOverzicht(true);
+    setDirty(true);
+    const lijstje = ids.slice(0, 5).map((v) => gemeld[v] && gemeld[v].n ? `“${gemeld[v].n}”` : v).join(", ");
+    if (wasDirty) { setDirty(true, `${ids.length} kapotte video${ids.length === 1 ? "" : "'s"} weggehaald (${lijstje}${ids.length > 5 ? " …" : ""}). Klik op Opslaan en publiceren.`, "ok"); return; }
+    $("save").click();                                   // niets anders gewijzigd: meteen opslaan
+    for (let i = 0; i < 60 && $("save").disabled; i++) await new Promise((ok) => setTimeout(ok, 500));
+    if (!dirty) {                                         // gelukt: meldingen in de database opruimen
+      await Promise.all(ids.map((v) => fetch(`${url}/kapot/${encodeURIComponent(v)}.json`, { method: "DELETE" }).catch(() => {})));
+      setDirty(false, `${ids.length} kapotte video${ids.length === 1 ? "" : "'s"} automatisch verwijderd${verwijderd ? ` (${verwijderd}× uit je lijsten)` : ""}: ${lijstje}${ids.length > 5 ? " …" : ""}. Ze worden nooit meer gedraaid.`, "ok");
+    }
+  } catch (e) { /* stil: volgende keer opnieuw */ }
+  finally { kapotBezig = false; }
 }
 // ---------- Verzoekjes van luisteraars ----------
 async function haalVerzoekjes() {
