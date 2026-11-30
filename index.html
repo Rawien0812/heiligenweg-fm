@@ -2797,8 +2797,10 @@ function toonDoneer(site) {
     k.innerHTML = '<span class="d-ic" aria-hidden="true"></span><b></b><p></p><a target="_blank" rel="noopener"></a><small>Vrijwillig · je betaalt veilig via je eigen bank of app</small>';
     sec.appendChild(k);
   }
-  const s = site || {}, link = String(s.doneer_link || "").trim();
-  k.hidden = !/^https:\/\//i.test(link);
+  const s = site || {};
+  let link = String(s.doneer_link || "").trim();
+  if (link && !/^[a-z]+:\/\//i.test(link)) link = "https://" + link;   // "paypal.me/naam" mag ook
+  k.hidden = !/^https:\/\/[^\s.]+\.[^\s]+/i.test(link);
   if (k.hidden) return;
   const ic = String(s.doneer_icoon || "").trim() || "☕";
   k.querySelector(".d-ic").textContent = ic;
