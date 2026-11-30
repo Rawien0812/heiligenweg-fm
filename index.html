@@ -1113,6 +1113,49 @@ body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
   body.nl:not(.tv):not(.nl-mob) .dash > .tv { width: min(100%, calc((100dvh - 470px) * 16 / 9)); }
 }
 @media (prefers-reduced-motion: reduce) { body.nl .nl-menu { transition: none; } }
+/* =================== Tv-skin in de nieuwe look (wit/rood, nu on-air) — © Rawien Paltoe ===================
+   Licht voor tv-sticks: geen wazige achtergronden of zware animaties. */
+.nl-tvkaart { display: none; }
+body.tv.nl .vfd { display: none !important; }
+body.tv.nl .nl-tvkaart { display: grid; position: fixed; z-index: 3; left: 3vw; bottom: 5vh; width: min(46vw, 900px); gap: .7vw; padding: 1.8vw 2.1vw 1.6vw;
+  background: #fff; color: #16161a; border-radius: 1.6vw; box-shadow: 0 1.4vw 4vw rgba(0,0,0,.55); font-family: Inter, system-ui, sans-serif; transition: opacity .7s ease; }
+body.tv.nl.t5weg .nl-tvkaart { opacity: var(--tv-playerdim, .75); }
+.nl-tvkaart .k-on { display: flex; align-items: center; gap: .7vw; font: 700 .95vw/1 Inter, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
+.nl-tvkaart .k-on::before { content: ""; width: .7vw; height: .7vw; border-radius: 50%; background: #e8202a; box-shadow: 0 0 0 .35vw rgba(232,32,42,.18); }
+.nl-tvkaart .k-on span { color: #8a8a94; font-weight: 600; letter-spacing: .1em; }
+.nl-tvkaart .k-titel { font: 400 2.9vw/1.06 "DM Serif Display", Georgia, serif; margin-top: .2vw; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+.nl-tvkaart .k-art { font: 700 1vw/1.2 Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #e8202a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nl-tvkaart .k-art:empty { display: none; }
+.nl-tvkaart .k-rij { display: flex; align-items: center; gap: 1.2vw; margin-top: .6vw; }
+.nl-tvkaart .k-play { flex: none; width: 3.6vw; height: 3.6vw; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #ff7a1a, #e8202a); box-shadow: 0 .6vw 1.4vw rgba(232,32,42,.45); }
+.nl-tvkaart .k-play svg { width: 1.5vw; height: 1.5vw; fill: currentColor; }
+.nl-tvkaart .k-play .i-pause, body.playing .nl-tvkaart .k-play .i-play { display: none; }
+body.playing .nl-tvkaart .k-play .i-pause { display: block; }
+.nl-tvkaart .k-tijd { font: 600 1vw/1 Inter, sans-serif; color: #8a8a94; font-variant-numeric: tabular-nums; flex: none; }
+.nl-tvkaart .k-balk { flex: 1; height: .35vw; border-radius: .35vw; background: #e6e6ec; overflow: hidden; }
+.nl-tvkaart .k-balk i { display: block; height: 100%; width: 0; background: #e8202a; border-radius: inherit; transition: width .5s linear; }
+.nl-tvkaart .k-volgt { font: 500 1vw/1.3 Inter, sans-serif; color: #8a8a94; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid #ececf0; padding-top: .8vw; margin-top: .3vw; }
+.nl-tvkaart .k-volgt b { color: #16161a; font-weight: 600; }
+.nl-tvkaart .k-volgt:empty { display: none; }
+/* balk bovenin: rood logo-rondje, naam, klok, luisteraars en LIVE */
+body.tv.nl .tvbar { gap: 1.4vw; }
+.nl-tvlogo { display: none; }
+body.tv.nl .nl-tvlogo { display: grid; place-content: center; text-align: center; flex: none; width: 4.4vw; height: 4.4vw; border-radius: 50%; background: #e8202a; color: #fff; line-height: 1; box-shadow: 0 .5vw 1.2vw rgba(232,32,42,.45); }
+.nl-tvlogo i { font: 800 .55vw/1 Inter, sans-serif; font-style: normal; letter-spacing: .04em; }
+.nl-tvlogo b { font: 900 1.35vw/1 Inter, sans-serif; margin-top: .15vw; }
+body.tv.nl .tvlogo { font: 400 2.2vw/1 "DM Serif Display", Georgia, serif; color: #fff; background: none; -webkit-text-stroke: 0; filter: none; text-shadow: 0 .2vw .8vw rgba(0,0,0,.7); }
+body.tv.nl .tvclock { font: 600 1.9vw/1 Inter, sans-serif; letter-spacing: .02em; }
+body.tv.nl .tvteller:not([hidden]) { font: 600 1.15vw/1 Inter, sans-serif; background: rgba(255,255,255,.95); color: #16161a; text-shadow: none; padding: .6vw 1.1vw; border-radius: 99vw; gap: .5vw; }
+body.tv.nl .tvteller b { color: #16161a; font-weight: 800; }
+body.tv.nl .tvteller .dot { background: #e8202a; }
+body.tv.nl .tvlive { font: 700 1.15vw/1 Inter, sans-serif; letter-spacing: .12em; background: #e8202a; color: #fff; border: 0; border-radius: 99vw; padding: .6vw 1.2vw; box-shadow: 0 .4vw 1vw rgba(232,32,42,.45); text-shadow: none; }
+body.tv.nl .tvlive .dot { background: #fff; }
+/* mededeling, startknop, geluidknop en hulpregel */
+body.tv.nl .meded { background: #16161a; color: #fff; box-shadow: 0 .6vw 2vw rgba(0,0,0,.5); font-family: Inter, sans-serif; font-weight: 600; }
+body.tv.nl .tvstart, body.tv.nl .unmute { font: 700 2.1vw/1 Inter, sans-serif; color: #fff; background: linear-gradient(135deg, #ff7a1a, #e8202a); box-shadow: 0 0 0 .5vw rgba(232,32,42,.25), 0 1vw 3vw rgba(0,0,0,.6); }
+body.tv.nl .tvhint { font-family: Inter, sans-serif; }
+@media (max-aspect-ratio: 1/1) { body.tv.nl .nl-tvkaart { width: auto; right: 3vw; } }
+
 </style>
 </head>
 <body class="nl">
@@ -3278,6 +3321,32 @@ loadZenders().then(() => {
     renderBlokken();
   }
   bij(); setInterval(bij, 1000);
+})();
+
+// ---------- Tv-skin: witte kaart met nu on-air, balk en wat er hierna komt ----------
+(function () {
+  const B = document.body;
+  const k = document.createElement("div"); k.className = "nl-tvkaart"; k.setAttribute("aria-hidden", "true");
+  k.innerHTML = '<div class="k-on">Nu on-air<span id="kBlok"></span></div><div class="k-titel" id="kTitel"></div><div class="k-art" id="kArt"></div>' +
+    '<div class="k-rij"><span class="k-play"><svg viewBox="0 0 24 24" class="i-play"><path d="M8 5.5v13l11-6.5z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></span>' +
+    '<span class="k-tijd" id="kCur">0:00</span><span class="k-balk"><i id="kBalk"></i></span><span class="k-tijd" id="kDur">0:00</span></div><div class="k-volgt" id="kVolgt"></div>';
+  B.appendChild(k);
+  const logo = document.createElement("span"); logo.className = "nl-tvlogo"; logo.setAttribute("aria-hidden", "true"); logo.innerHTML = '<i>ONLINE 24/7</i><b id="kLogo">HFM</b>';
+  $("tvbar").insertBefore(logo, $("tvbar").firstChild);
+  const zet = (id, v) => { const e = $(id); if (e && e.textContent !== v) e.textContent = v; };
+  const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  setInterval(() => {
+    if (!B.classList.contains("tv") || document.hidden) return;
+    zet("kTitel", lcdRaw.lcdTitle || ""); zet("kArt", lcdRaw.lcdArtist || "");
+    const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
+    zet("kBlok", nuB && nuB.naam ? " · " + nuB.naam : "");
+    zet("kLogo", ($("nlLogo") && $("nlLogo").textContent) || "HFM");
+    let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
+    zet("kCur", mmss(t)); zet("kDur", d ? mmss(d) : "--:--");
+    const pct = d ? Math.min(100, t / d * 100).toFixed(1) + "%" : "0%"; if ($("kBalk").style.width !== pct) $("kBalk").style.width = pct;
+    let nx = ""; try { nx = volgendNummer() || ""; } catch (e) {}
+    const v = $("kVolgt"); if (v.dataset.v !== nx) { v.dataset.v = nx; v.textContent = ""; if (nx) { v.append("Hierna: "); const b = document.createElement("b"); b.textContent = nx; v.appendChild(b); } }
+  }, 500);
 })();
 </script>
 </body>
