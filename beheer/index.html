@@ -626,6 +626,7 @@ section.panel { border-radius: 14px; }
       <button type="button" data-page="overzicht"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Overzicht</button>
       <button type="button" data-page="p-luisteraars"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="7" rx="1.5"/><rect x="17" y="13" width="4" height="7" rx="1.5"/></svg>Luisteraars nu<span class="cnt"></span></button>
       <span class="grp">Radio</span>
+      <button type="button" data-page="p-verzoek"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Verzoekjes<span class="cnt"></span></button>
       <button type="button" data-page="p-live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 8a5.6 5.6 0 0 0 0 8M16 8a5.6 5.6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>LIVE-instellingen</button>
       <button type="button" data-page="p-blokken"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Tijdblokken<span class="cnt"></span></button>
       <button type="button" data-page="p-algemeen"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Algemene bronnen<span class="cnt"></span></button>
@@ -981,6 +982,16 @@ section.panel { border-radius: 14px; }
           <p class="hint" style="margin:0">Elke 15 seconden bijgewerkt. Het land komt uit de <b>tijdzone</b> van het apparaat, niet uit het IP-adres. Het bezoekersnummer is willekeurig en blijft hetzelfde op hetzelfde apparaat, zodat je ziet of iemand terugkomt. Luisteraars met een oudere versie van de site (nog niet ververst) tonen “onbekend”.</p>
         </div>
       </section>
+      <section class="panel fold" data-key="p-verzoek">
+        <h2 class="panel-head"><button type="button" class="icon fold" aria-expanded="false" aria-controls="p-verzoek-body" aria-label="Uitklappen">▾</button><span class="ptitle">Verzoekjes<small>Wat luisteraars willen horen</small></span></h2>
+        <div class="panel-body" id="p-verzoek-body" hidden>
+          <div class="kaart" style="padding:0; overflow:hidden">
+            <div class="kaart-kop" style="padding:16px 20px 0"><h3>Binnengekomen verzoekjes</h3><small id="vzBijgewerkt">Laden…</small></div>
+            <div class="lstabel-wrap"><table class="lstabel"><thead><tr><th>Wanneer</th><th>Verzoekje</th><th>Speelde toen</th><th></th></tr></thead><tbody id="vzRijen"></tbody></table></div>
+          </div>
+          <p class="hint" style="margin:0">Luisteraars sturen alleen een titel of artiest in, zonder naam. Klik op <b>Zoek</b> om het nummer op YouTube te vinden, en zet het bijvoorbeeld bij <b>Nieuwe nummers</b> of in de <b>Top 5</b>. Werkt het formulier op de site nog niet? Kopieer dan bij <b>Bezoekersteller</b> de nieuwe regels opnieuw naar Firebase (Realtime Database → Rules → Publish).</p>
+        </div>
+      </section>
       <section class="panel fold" data-key="p-teller">
         <h2 class="panel-head"><button type="button" class="icon fold" aria-expanded="false" aria-controls="p-teller-body" aria-label="Uitklappen">▾</button><span class="ptitle">Bezoekersteller<small>Hoeveel mensen nu luisteren en hoe vaak de site is bezocht</small></span></h2>
         <div class="panel-body" id="p-teller-body" hidden>
@@ -1001,13 +1012,20 @@ section.panel { border-radius: 14px; }
           </label>
           <div class="add"><button class="btn ghost" type="button" id="fbClear">Teller uitzetten</button></div>
           <label class="f" for="fbRules">Regels voor de database (stap 3)
-            <textarea id="fbRules" rows="10" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
+            <textarea id="fbRules" rows="14" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
   "rules": {
     "online": {
       ".read": true,
       "$id": {
         ".write": true,
         ".validate": "!newData.exists() || newData.hasChildren(['t'])"
+      }
+    },
+    "verzoek": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() || !newData.exists()",
+        ".validate": "!newData.exists() || (newData.hasChildren(['t', 'tekst']) && newData.child('tekst').isString() && newData.child('tekst').val().length <= 120)"
       }
     },
     "stats": {
@@ -2175,6 +2193,7 @@ window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault()
 const PAGINAS = {
   overzicht:   ["Overzicht", "Alles van je radio in één oogopslag."],
   "p-luisteraars": ["Luisteraars nu", "Wie er nu luistert: anoniem, zonder namen of IP-adressen."],
+  "p-verzoek": ["Verzoekjes", "Nummers die luisteraars via de site hebben aangevraagd."],
   "p-live":    ["LIVE-instellingen", "Aan/uit, volgorde, BPM, overgangen en hits ophalen."],
   "p-blokken": ["Tijdblokken", "Soul, Bhajan, Bollywood, Lokaal… met bronnen en artiesten."],
   "p-algemeen":["Algemene bronnen", "Kanalen die buiten de blokken en in lege blokken draaien."],
@@ -2202,6 +2221,7 @@ function toonPagina(k, scroll = true) {
   try { localStorage.setItem(PAGINA_OPSLAG, k); } catch (e) {}
   if (k === "overzicht") renderOverzicht();
   if (k === "p-luisteraars") { renderLuisteraars(); haalTeller(); }
+  if (k === "p-verzoek") haalVerzoekjes();
   if (["p-algemeen", "p-blokken", "p-zenders"].includes(k)) haalTeller();
   if (scroll) window.scrollTo({ top: 0 });
   const knop = document.querySelector(`.nav button[data-page="${k}"]`);
@@ -2256,6 +2276,41 @@ async function haalTeller() {
   markeerOnAir();
   const c = document.querySelector('.nav button[data-page="p-luisteraars"] .cnt'); if (c && tellerCache && !tellerCache.fout) c.textContent = tellerCache.online || "";
 }
+// ---------- Verzoekjes van luisteraars ----------
+async function haalVerzoekjes() {
+  const fb = data && data.site && data.site.teller && data.site.teller.firebase;
+  const rij = $("vzRijen"), info = $("vzBijgewerkt");
+  if (!fb || !fb.databaseURL) { info.textContent = "Zet eerst de bezoekersteller (Firebase) aan."; rij.innerHTML = ""; return; }
+  const url = fb.databaseURL.replace(/\/$/, "");
+  let lijst = [];
+  try {
+    const r = await fetch(`${url}/verzoek.json`);
+    if (!r.ok) throw new Error(r.status);
+    lijst = Object.entries((await r.json()) || {}).map(([id, v]) => Object.assign({ id }, v)).filter((v) => v && v.tekst).sort((a, b) => (b.t || 0) - (a.t || 0));
+  } catch (e) { info.textContent = "Kon de verzoekjes niet ophalen. Staan de nieuwe regels al in Firebase?"; return; }
+  info.textContent = `${lijst.length} verzoekje${lijst.length === 1 ? "" : "s"} · bijgewerkt ${new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}`;
+  const c = document.querySelector('.nav button[data-page="p-verzoek"] .cnt'); if (c) c.textContent = lijst.length || "";
+  rij.innerHTML = "";
+  if (!lijst.length) { const tr = document.createElement("tr"); const td = document.createElement("td"); td.colSpan = 4; td.textContent = "Nog geen verzoekjes."; td.style.color = "var(--muted)"; tr.appendChild(td); rij.appendChild(tr); return; }
+  lijst.forEach((v) => {
+    const tr = document.createElement("tr");
+    const wanneer = document.createElement("td"); wanneer.textContent = v.t ? new Date(v.t).toLocaleString("nl-NL", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
+    const wat = document.createElement("td"); const b = document.createElement("b"); b.textContent = v.tekst; wat.appendChild(b);
+    const bij = document.createElement("td"); bij.textContent = v.bij || ""; bij.style.color = "var(--muted)";
+    const acties = document.createElement("td"); acties.style.whiteSpace = "nowrap";
+    const zoek = document.createElement("a"); zoek.className = "btn ghost"; zoek.textContent = "Zoek"; zoek.target = "_blank"; zoek.rel = "noopener";
+    zoek.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(v.tekst);
+    const weg = document.createElement("button"); weg.type = "button"; weg.className = "btn ghost"; weg.textContent = "Klaar"; weg.title = "Verwijderen uit de lijst"; weg.style.marginLeft = "6px";
+    weg.addEventListener("click", async () => {
+      weg.disabled = true;
+      try { const r = await fetch(`${url}/verzoek/${encodeURIComponent(v.id)}.json`, { method: "DELETE" }); if (!r.ok) throw 0; tr.remove(); }
+      catch (e) { weg.disabled = false; weg.textContent = "Mislukt"; }
+    });
+    acties.append(zoek, weg);
+    tr.append(wanneer, wat, bij, acties); rij.appendChild(tr);
+  });
+}
+setInterval(() => { if (huidigePagina === "p-verzoek" && !document.hidden) haalVerzoekjes(); }, 20000);
 // ---------- Luisteraars nu (anoniem) ----------
 const TZ_LAND = {
   "Europe/Amsterdam": ["🇳🇱", "Nederland"], "America/Paramaribo": ["🇸🇷", "Suriname"], "Europe/Brussels": ["🇧🇪", "België"], "Europe/London": ["🇬🇧", "Verenigd Koninkrijk"],
