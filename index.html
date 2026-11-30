@@ -821,10 +821,9 @@ body.playing .nl-onair::before { animation: blink 1.4s ease-in-out infinite; }
 .nl-artiest { margin-top: 12px; font: 700 .74rem/1.3 var(--nl-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--nl-rood); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nl-artiest:empty { display: none; }
 
-/* video als vierkante hoes (YouTube-speler blijft zichtbaar, alleen bijgesneden) */
-body.nl:not(.tv) .dash > .tv { grid-area: tv; display: block; align-self: center; width: clamp(160px, min(32vw, 46vh), 400px); }
-body.nl:not(.tv) .screen { aspect-ratio: 1 / 1; border: 0; border-radius: 24px; box-shadow: 0 26px 50px -18px rgba(0,0,0,.5); background: #111; width: 100%; }
-body.nl:not(.tv) .screen iframe, body.nl:not(.tv) .screen .deck { left: -38.9%; right: auto; width: 177.8%; }
+/* video volledig (16:9) */
+body.nl:not(.tv) .dash > .tv { grid-area: tv; display: block; align-self: center; width: clamp(260px, 34vw, 680px); }
+body.nl:not(.tv) .screen { aspect-ratio: 16 / 9; border: 0; border-radius: 20px; box-shadow: 0 26px 50px -18px rgba(0,0,0,.5); background: #111; width: 100%; }
 body.nl:not(.tv) .screen .idle { background: radial-gradient(circle at 30% 20%, #3a0d2e, #16161a 70%); color: #fff; font: 600 .9rem/1.3 var(--nl-sans); }
 body.nl:not(.tv) .screen .idle span { background: none; padding: 0; }
 body.nl:not(.tv) .screen .idle b { font: 400 1.5rem/1.1 var(--nl-serif); display: block; }
@@ -995,15 +994,18 @@ body.nl.nl-mob:not(.tv) .nl-paneel { grid-row: 1 / 3; grid-column: 1; position: 
 body.nl.nl-mob[data-tab="home"]:not(.tv) .nl-paneel { visibility: hidden; pointer-events: none; }
 body.nl.nl-mob:not(.tv):not([data-tab="home"]) .dash, body.nl.nl-mob:not(.tv):not([data-tab="home"]) .nl-blokken { visibility: hidden; pointer-events: none; }   /* video speelt door achter het paneel */
 /* held */
-body.nl.nl-mob:not(.tv) .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nu" "tv" "ctl"; text-align: center; align-content: safe center; justify-items: center;
-  row-gap: clamp(8px, 1.6dvh, 20px); padding: clamp(10px, 2dvh, 28px) 22px; }
+body.nl.nl-mob:not(.tv) .dash { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  gap: clamp(8px, 1.6dvh, 20px); padding: clamp(10px, 2dvh, 28px) 22px; }
+body.nl.nl-mob:not(.tv) .dash > * { flex: none; }
+body.nl.nl-mob:not(.tv) .dash > .nl-nu { order: 1; } body.nl.nl-mob:not(.tv) .dash > .tv { order: 2; } body.nl.nl-mob:not(.tv) .dash > .radio { order: 3; }
 body.nl.nl-mob:not(.tv) .dash::before { inset: -40px; opacity: .9; }
 body.nl.nl-mob:not(.tv) .dash::after { background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.88) 50%, #fff 92%); }
 body.nl.nl-mob:not(.tv) .nl-nu { align-self: auto; width: 100%; }
 body.nl.nl-mob:not(.tv) .nl-titel { font-size: clamp(1.7rem, 7.5vw, 2.6rem); -webkit-line-clamp: 2; margin-top: 10px; }
 body.nl.nl-mob:not(.tv) .nl-artiest { margin-top: 8px; font-size: .7rem; }
-body.nl.nl-mob:not(.tv) .dash > .tv { width: clamp(96px, calc(100dvh - 555px), 230px); }
-body.nl.nl-mob:not(.tv) .screen { border-radius: 22px; }
+/* de video vult de ruimte die overblijft, en schuift nooit over de knoppen */
+body.nl.nl-mob:not(.tv) .dash > .tv { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 420px; container-type: size; display: flex; align-items: center; justify-content: center; }
+body.nl.nl-mob:not(.tv) .screen { width: min(100cqw, 100cqh * 16 / 9); border-radius: 18px; flex: none; }
 body.nl.nl-mob:not(.tv) .dash > .radio { width: 100%; justify-items: center; }
 body.nl.nl-mob:not(.tv) .radio .deckctl { width: 100%; align-items: center; gap: 12px; }
 body.nl.nl-mob:not(.tv) .radio .controls, body.nl.nl-mob:not(.tv) .radio .ctl-main { justify-content: center; gap: 30px; }
@@ -1051,14 +1053,24 @@ body.nl.nl-mob:not(.tv) .unmute { bottom: calc(80px + env(safe-area-inset-bottom
 body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
 /* tablet staand: meer lucht */
 @media (min-width: 701px) {
-  body.nl.nl-mob:not(.tv) .dash > .tv { width: clamp(140px, calc(100dvh - 640px), 340px); }
   body.nl.nl-mob:not(.tv) .nl-titel { font-size: clamp(2.2rem, 5.5vw, 3.4rem); }
   body.nl.nl-mob:not(.tv) .nl-inhoud { padding: 24px 40px; }
+}
+/* gewone telefoons: blokken compacter, zodat de video ruimte krijgt */
+@media (max-height: 800px) and (orientation: portrait) {
+  body.nl.nl-mob:not(.tv) .nl-blokken { padding: 2px 22px 10px; }
+  body.nl.nl-mob:not(.tv) .nl-bkop p { display: none; }
+  body.nl.nl-mob:not(.tv) .nl-bkop h3 { font-size: 1rem; }
+  body.nl.nl-mob:not(.tv) .nl-kaarten { margin-top: 8px; }
+  body.nl.nl-mob:not(.tv) .nl-kaart { height: 62px; padding: 10px 12px; width: min(48%, 200px); }
+  body.nl.nl-mob:not(.tv) .nl-kaart i { width: 24px; height: 24px; right: 10px; bottom: 10px; }
+  body.nl.nl-mob:not(.tv) .nl-kaart em { top: 8px; right: 8px; }
+  body.nl.nl-mob:not(.tv) .nl-titel { font-size: clamp(1.5rem, 6.6vw, 2.2rem); }
+  body.nl.nl-mob:not(.tv) .nl-hierna { display: none; }
 }
 /* kleine telefoons: blokken weg, hoes groter */
 @media (max-height: 640px) and (orientation: portrait) {
   body.nl.nl-mob:not(.tv) .nl-blokken, body.nl.nl-mob:not(.tv) .nl-hierna { display: none !important; }
-  body.nl.nl-mob:not(.tv) .dash > .tv { width: clamp(96px, calc(100dvh - 400px), 200px); }
 }
 /* liggende telefoon: tekst en knoppen links, hoes rechts */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -1066,8 +1078,9 @@ body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
   body.nl.nl-mob:not(.tv) .nl-logo { width: 34px; height: 34px; }
   body.nl.nl-mob:not(.tv) .nl-logo i { display: none; }
   body.nl.nl-mob:not(.tv) .meded, body.nl.nl-mob:not(.tv) .nl-blokken, body.nl.nl-mob:not(.tv) .nl-hierna { display: none !important; }
-  body.nl.nl-mob:not(.tv) .dash { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nu tv" "ctl tv"; text-align: left; justify-items: start; padding: 10px 28px; row-gap: 10px; }
-  body.nl.nl-mob:not(.tv) .dash > .tv { width: calc(100dvh - 150px); }
+  body.nl.nl-mob:not(.tv) .dash { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nu tv" "ctl tv"; align-content: center; text-align: left; justify-items: start; padding: 10px 28px; gap: 10px 24px; }
+  body.nl.nl-mob:not(.tv) .dash > .tv { container-type: normal; display: block; flex: none; max-height: none; width: min(50vw, calc((100dvh - 140px) * 16 / 9)); }
+  body.nl.nl-mob:not(.tv) .screen { width: 100%; }
   body.nl.nl-mob:not(.tv) .radio .deckctl { align-items: flex-start; }
   body.nl.nl-mob:not(.tv) .radio .controls, body.nl.nl-mob:not(.tv) .radio .ctl-main { justify-content: flex-start; }
   body.nl.nl-mob:not(.tv) .nl-titel { font-size: 1.5rem; }
@@ -1085,7 +1098,7 @@ body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
 }
 @media (max-width: 1000px) {
   body.nl:not(.tv):not(.nl-mob) .dash { grid-template-columns: minmax(0, 1fr); grid-template-areas: "tv" "nu" "ctl"; }
-  body.nl:not(.tv):not(.nl-mob) .dash > .tv { width: clamp(140px, calc(100dvh - 520px), 300px); }
+  body.nl:not(.tv):not(.nl-mob) .dash > .tv { width: min(100%, calc((100dvh - 470px) * 16 / 9)); }
 }
 @media (prefers-reduced-motion: reduce) { body.nl .nl-menu { transition: none; } }
 </style>
