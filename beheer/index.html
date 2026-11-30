@@ -145,6 +145,7 @@ details.nrs[open] .nrs-pijl { display: inline-block; transform: rotate(90deg); }
 .nrs-lijst li.onair { border-color: #c8102e; background: #fff1f3; } .nrs-lijst li.onair .nrs-onair { display: inline-block; }
 .nrs-lijst li.uit { opacity: .55; } .nrs-lijst li.uit .nrs-t a { text-decoration: line-through; }
 .nrs-knop { padding: 5px 10px !important; font-size: .8rem !important; }
+.nwv-lijst { max-height: 520px; } .nwv-lijst li { grid-template-columns: 64px minmax(0, 1fr) auto; } .nwv-lijst img { width: 64px; height: 48px; }
 .nrs-lijst li.uit .nrs-knop { color: var(--accent); }
 @media (max-width: 640px) { .nrs-lijst li { grid-template-columns: 40px minmax(0, 1fr) auto; } .nrs-lijst li .nrs-onair { grid-column: 2; justify-self: start; } .nrs-lijst img { width: 40px; height: 30px; } }
 @media (max-width: 640px) {
@@ -956,6 +957,16 @@ section.panel { border-radius: 14px; }
           <div id="nieuwStatus" style="display:grid; gap:8px"></div>
           <div class="add"><button class="btn ghost" type="button" id="nieuwCheck">Controleer of deze nummers op je site mogen afspelen</button></div>
           <p class="msg" id="nieuwCheckMsg"></p>
+          <div class="zender" id="nwvKaart" style="border-left-color: var(--accent)">
+            <div class="zender-head"><span class="title">Nieuw van je kanalen</span></div>
+            <p class="hint" style="margin:0">Zoekt bij al je YouTube-kanalen (algemene bronnen en tijdblokken) wat er onlangs is geüpload. Live-opnames, vlogs, shorts en video’s die niet op je site mogen spelen vallen er al uit. Met <b>Toevoegen</b> komt een nummer bij je nieuwe nummers hierboven.</p>
+            <div class="add">
+              <select id="nwvPeriode" aria-label="Periode"><option value="7">Afgelopen week</option><option value="14">Afgelopen 2 weken</option><option value="30">Afgelopen maand</option></select>
+              <button class="btn gold" type="button" id="nwvZoek">Nieuwe uploads zoeken</button>
+            </div>
+            <p class="msg" id="nwvMsg"></p>
+            <ul class="nrs-lijst nwv-lijst" id="nwvLijst"></ul>
+          </div>
         </div>
       </section>
 
@@ -2634,6 +2645,66 @@ $("jingleUpload").addEventListener("click", async () => {
 $("jingleAan").addEventListener("change", () => { rwJg().aan = $("jingleAan").checked; setDirty(true); });
 $("jingleElke").addEventListener("change", () => { rwJg().elke = +$("jingleElke").value; setDirty(true); });
 
+
+// ---------- Nieuw van je kanalen: recente uploads van alle YouTube-kanalen in LIVE ----------
+async function zoekNieuweUploads() {
+  const dagen = +$("nwvPeriode").value || 7, grens = Date.now() - dagen * 86400000;
+  const say = (t, c = "") => { $("nwvMsg").className = "msg " + c; $("nwvMsg").textContent = t; };
+  if (!ytKey.get()) { say("Vul eerst je YouTube-sleutel in (Instellingen → YouTube-sleutel).", "bad"); return; }
+  const live = data.site.live || {};
+  const gezien = new Set(), kanalen = [];
+  [].concat(live.bronnen || [], ...(live.blokken || []).map((b) => b.bronnen || [])).forEach((n) => {
+    if (n && n.lijst && n.lijst.startsWith("UU") && !gezien.has(n.lijst)) { gezien.add(n.lijst); kanalen.push(n); } });
+  if (!kanalen.length) { say("Er staan nog geen YouTube-kanalen in LIVE.", "bad"); return; }
+  const weg = new Set([].concat(live.bronnen || [], ...(live.blokken || []).map((b) => b.bronnen || [])).flatMap((n) => (n && n.uit) || []));
+  const alNieuw = new Set((nieuw().nummers || []).map((n) => n.video));
+  $("nwvZoek").disabled = true; $("nwvLijst").innerHTML = "";
+  try {
+    const kand = [];
+    for (let i = 0; i < kanalen.length; i++) {
+      const n = kanalen[i]; say(`Kanaal ${i + 1} van ${kanalen.length}: ${n.titel || ""}…`);
+      try {
+        const r = await ytGet("playlistItems", { part: "snippet,contentDetails", playlistId: n.lijst, maxResults: 15 });
+        (r.items || []).forEach((it) => {
+          const id = it.contentDetails && it.contentDetails.videoId, t = Date.parse((it.contentDetails && it.contentDetails.videoPublishedAt) || (it.snippet && it.snippet.publishedAt) || "");
+          if (id && t >= grens && !weg.has(id)) kand.push({ id, t, kanaal: n.titel || "" });
+        });
+      } catch (e) { if (/dagtegoed|sleutel/i.test(e.message)) throw e; }   // één kanaal kapot: de rest gewoon doen
+    }
+    const goed = [];
+    for (let i = 0; i < kand.length; i += 50) {
+      const det = await ytGet("videos", { part: "snippet,contentDetails,statistics,status", id: kand.slice(i, i + 50).map((k) => k.id).join(",") });
+      (det.items || []).forEach((v) => {
+        const sec = isoSec(v.contentDetails && v.contentDetails.duration), st = v.status || {};
+        if (st.embeddable === false || (st.privacyStatus && st.privacyStatus !== "public") || sec < 60 || afgekeurd(v.snippet.title, sec)) return;
+        const k = kand.find((x) => x.id === v.id);
+        goed.push({ video: v.id, titel: decodeHtml(v.snippet.title), artiest: decodeHtml(v.snippet.channelTitle || k.kanaal), kanaal: k.kanaal, t: k.t, views: +((v.statistics || {}).viewCount) || 0, sec });
+      });
+    }
+    goed.sort((a, b) => b.t - a.t);
+    if (!goed.length) { say(`Geen nieuwe uploads gevonden in ${kanalen.length} kanalen (${$("nwvPeriode").selectedOptions[0].textContent.toLowerCase()}).`); return; }
+    say(`${goed.length} nieuwe ${goed.length === 1 ? "upload" : "uploads"} gevonden in ${kanalen.length} kanalen. Nieuwste bovenaan.`, "ok");
+    goed.forEach((x) => {
+      const li = document.createElement("li"); li.dataset.vid = x.video;
+      const dagenOud = Math.max(0, Math.floor((Date.now() - x.t) / 86400000));
+      li.innerHTML = `<img alt="" loading="lazy" src="https://i.ytimg.com/vi/${encodeURIComponent(x.video)}/default.jpg"><span class="nrs-t"><a href="https://www.youtube.com/watch?v=${encodeURIComponent(x.video)}" target="_blank" rel="noopener"></a><small></small></span>`;
+      li.querySelector("a").textContent = x.titel;
+      li.querySelector("small").textContent = `${x.kanaal} · ${dagenOud === 0 ? "vandaag" : dagenOud === 1 ? "gisteren" : dagenOud + " dagen geleden"} · ${nlGetal(x.views)} views · ${Math.floor(x.sec / 60)}:${String(x.sec % 60).padStart(2, "0")}`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost nrs-knop";
+      const zet = () => { const al = (nieuw().nummers || []).some((n) => n.video === x.video); b.textContent = al ? "Toegevoegd ✓" : "Toevoegen"; b.disabled = al; };
+      b.addEventListener("click", () => {
+        const u = nieuw();
+        if (u.nummers.length >= 10) { say("Er staan al 10 nieuwe nummers. Haal er eerst één weg met ✕.", "bad"); return; }
+        u.nummers.push({ video: x.video, titel: x.titel, artiest: x.artiest, views: x.views, toegevoegd: new Date().toISOString().slice(0, 10), blokken: [] });
+        setDirty(true); renderNieuw(); zet();
+        say(`Toegevoegd: ${x.titel}. Kies hierboven eventueel de tijdblokken en klik op Opslaan en publiceren.`, "ok");
+      });
+      zet(); li.appendChild(b); $("nwvLijst").appendChild(li);
+    });
+  } catch (e) { say(e.message, "bad"); }
+  finally { $("nwvZoek").disabled = false; }
+}
+$("nwvZoek").addEventListener("click", zoekNieuweUploads);
 // ---------- Tv-startbeeld uploaden (images/tv-start.jpg) ----------
 function tvStartToon() { $("tvStartVoorbeeld").src = "../images/tv-start.jpg?v=" + encodeURIComponent((data && data.site && data.site.tvstart_v) || Date.now()); }
 async function ghPad(pad, method, body) {
