@@ -824,6 +824,7 @@ body.playing .nl-onair::before { animation: blink 1.4s ease-in-out infinite; }
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .nl-artiest { margin-top: 12px; font: 700 .74rem/1.3 var(--nl-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--nl-rood); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nl-artiest:empty { display: none; }
+.nl-artiest .credits, .nl-tvkaart .k-art .credits { color: var(--nl-muted, #8a8a94); font-weight: 600; }
 
 /* video volledig (16:9) */
 body.nl:not(.tv) .dash > .tv { grid-area: tv; display: block; align-self: center; width: clamp(260px, 30vw, 640px); }
@@ -3209,6 +3210,15 @@ loadZenders().then(() => {
 }).catch(() => {
   setText("lcdTitle", "Zenders konden niet laden. Ververs de pagina.");
 });
+// "Credits to: <kanaal>" onder de titel (kanaal/artiest blijft rood, het voorvoegsel grijs)
+function zetCredits(el, naam) {
+  naam = String(naam || "").split(" · ").filter((d) => d && !/^(nieuw|aanvraag)$/i.test(d.trim()) && !/^\d+\s*bpm$/i.test(d.trim())).join(" · ");   // alleen kanaal/artiest
+  if (!el || el.dataset.v === naam) return;
+  el.dataset.v = naam; el.textContent = "";
+  if (!naam) return;
+  const s = document.createElement("span"); s.className = "credits"; s.textContent = "Credits to: ";
+  el.append(s, naam);
+}
 // ---------- Nieuwe look (volgens de mock-up): kopbalk, nu on-air, onze blokken, verzoekje, tabbladen en mini-speler ----------
 (function () {
   const B = document.body, main = document.querySelector("main.wrap"), dash = document.querySelector(".dash");
@@ -3353,7 +3363,7 @@ loadZenders().then(() => {
   function bij() {
     if (B.classList.contains("tv")) return;
     const titel = lcdRaw.lcdTitle || $("lcdTitle").textContent || "";
-    zet("nlTitel", titel); zet("nlArtiest", lcdRaw.lcdArtist || ""); zet("nlMtitel", titel);
+    zet("nlTitel", titel); zetCredits($("nlArtiest"), lcdRaw.lcdArtist || ""); zet("nlMtitel", titel);
     const naam = $("siteTitle").textContent.trim();
     zet("nlLogo", naam.split(/\s+/).filter(Boolean).map((w) => w.length <= 3 ? w : w[0]).join("").toUpperCase().slice(0, 4) || "FM");
     const nuB = typeof activeLiveBlock === "function" && typeof isLive === "function" && isLive() ? activeLiveBlock() : null;
@@ -3387,7 +3397,7 @@ loadZenders().then(() => {
   const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   setInterval(() => {
     if (!B.classList.contains("tv") || document.hidden) return;
-    zet("kTitel", lcdRaw.lcdTitle || ""); zet("kArt", lcdRaw.lcdArtist || "");
+    zet("kTitel", lcdRaw.lcdTitle || ""); zetCredits($("kArt"), lcdRaw.lcdArtist || "");
     const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
     zet("kBlok", nuB && nuB.naam ? " · " + nuB.naam : "");
     zet("kLogo", ($("nlLogo") && $("nlLogo").textContent) || "HFM");
