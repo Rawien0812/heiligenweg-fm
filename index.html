@@ -1347,7 +1347,7 @@ body.tv.nl .tvhint { font-family: Inter, sans-serif; }
 <footer class="wrap">
   <p class="sig"><span class="star" aria-hidden="true"></span><span id="siteOnderaan">Gemaakt door Rawien Paltoe.</span></p>
   <p id="siteRechten">Alle muziek wordt afgespeeld via YouTube. De rechten liggen bij de artiesten en uploaders.</p>
-  <p class="privacy">Deze site houdt anonieme luisterstatistieken bij (soort apparaat, tijdzone en wat er speelt). Er worden geen namen of IP-adressen opgeslagen.</p>
+  <p class="privacy">Deze site houdt anonieme luisterstatistieken bij (soort apparaat, tijdzone, hoe lang je luistert en wat er speelt). Er worden geen namen of IP-adressen opgeslagen.</p>
   <p class="copyright">© <span id="cJaar">2026</span> Rawien Paltoe · Alle rechten voorbehouden. Kopiëren of hergebruiken van deze site zonder toestemming is niet toegestaan.</p>
 </footer>
 
@@ -2831,6 +2831,30 @@ function toonMededeling(m) {
   $("mededTxt").textContent = t + "\u2003\u2003★\u2003\u2003" + t + "\u2003\u2003★\u2003\u2003";
   $("mededTxt").style.setProperty("--dur", Math.max(14, t.length * 0.28) + "s");
 }
+// ---------- Statistieken: elk bezoek anoniem bewaren (per dag), voor /beheer/ → Luisteraars ----------
+// Alleen: willekeurig bezoekersnummer, tijdzone (land), soort apparaat, tv ja/nee, hoe lang op de site en hoe lang er muziek met geluid speelde.
+// Geen namen, geen IP-adressen.
+function bewaarBezoek(db) {
+  try {
+    let dag = ""; try { dag = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { dag = new Date().toISOString().slice(0, 10); }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dag)) dag = new Date().toISOString().slice(0, 10);
+    const ref = db.ref("sessies/" + dag).push();
+    const tv = document.body.classList.contains("tv") || location.hash === "#tv";
+    let dur = 0, lt = 0, vorige = Date.now(), laatstGeschreven = -1;
+    ref.set({ t: firebase.database.ServerValue.TIMESTAMP, id: PROFIEL_ANON.id, tz: PROFIEL_ANON.tz || "", dev: PROFIEL_ANON.dev || "", tv, nw: !!PROFIEL_ANON.nw, dur: 0, lt: 0 }).catch(() => {});
+    const tel = () => {                                   // werkt ook als het tabblad op de achtergrond staat
+      const nu = Date.now(), stap = Math.min(300, Math.max(0, (nu - vorige) / 1000)); vorige = nu;
+      dur += stap;
+      const stil = !!(prefs.muted || autoMuted || +$("vol").value === 0);
+      if (playing && !stil) lt += stap;
+    };
+    const schrijf = () => { tel(); const d = Math.round(dur); if (d === laatstGeschreven) return; laatstGeschreven = d; ref.update({ dur: d, lt: Math.round(lt) }).catch(() => {}); };
+    setInterval(tel, 5000);
+    setInterval(schrijf, 30000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) schrijf(); });
+    window.addEventListener("pagehide", schrijf);
+  } catch (e) {}
+}
 async function startTeller(cfg) {
   const fb = cfg && cfg.firebase;
   if (tellerGestart || !fb || !fb.databaseURL || !fb.apiKey) return;
@@ -2861,6 +2885,7 @@ async function startTeller(cfg) {
     try { nieuw = !sessionStorage.getItem("hfm-bezocht"); sessionStorage.setItem("hfm-bezocht", "1"); } catch (e) {}
     if (nieuw) db.ref("stats/bezoeken").transaction((n) => (n || 0) + 1);
     db.ref("stats/bezoeken").on("value", (snap) => { $("tVisits").textContent = fmt(snap.val()); $("teller").hidden = false; });
+    bewaarBezoek(db);
   } catch (e) {
     tellerGestart = false;   // teller is extra: de radio werkt gewoon door
   }

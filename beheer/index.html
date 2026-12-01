@@ -466,6 +466,29 @@ body.op-overzicht .top h1 .pill { display: inline-block; }
 /* ---------- Luisteraars nu ---------- */
 .lstabel-wrap { overflow-x: auto; padding: 8px 8px 12px; }
 .lstabel { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 720px; }
+/* statistieken */
+.st-kaart { display: grid; gap: 18px; }
+.st-kaart .kaart-kop { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.st-kaart .kaart-kop .st-periode { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--soft); }
+.st-kaart .st-periode button { all: unset; box-sizing: border-box; background: transparent; padding: 8px 14px; border-radius: 9px; cursor: pointer; font: 600 .85rem/1 var(--body); color: var(--muted); }
+.st-kaart .st-periode button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.st-kaart .st-periode button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.st-blok h4 { margin: 0 0 10px; font: 700 .95rem/1.2 var(--body); color: var(--ink); }
+.st-blok h4 small { font-weight: 400; color: var(--muted); }
+.st-staaf { display: flex; align-items: flex-end; gap: 2px; height: 150px; padding-bottom: 22px; position: relative; border-bottom: 1px solid var(--line); }
+.st-staaf .k { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; cursor: default; }
+.st-staaf .k i { display: block; width: 100%; max-width: 34px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.st-staaf .k.leeg i { background: var(--line); }
+.st-staaf .k:hover i { background: var(--accent-d); }
+.st-staaf .k span { position: absolute; bottom: -20px; font: 500 .68rem/1 var(--body); color: var(--muted); white-space: nowrap; }
+.st-staaf .k b { font: 700 .7rem/1 var(--body); color: var(--ink); margin-bottom: 4px; }
+.st-staaf .k[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 5; white-space: pre; text-align: left;
+  background: var(--ink); color: #fff; font: 500 .75rem/1.4 var(--body); padding: 7px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.2); pointer-events: none; }
+.st-twee { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; }
+@media (max-width: 900px) { .st-twee { grid-template-columns: minmax(0, 1fr); } }
+.st-tabel { min-width: 0; }
+.st-tabel .aandeel { display: block; height: 4px; border-radius: 4px; background: var(--accent); margin-top: 5px; opacity: .85; }
+.st-tabel td small { color: var(--muted); }
 .lstabel th { text-align: left; font: 700 .72rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .lstabel td { padding: 11px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .lstabel tr:last-child td { border-bottom: 0; }
@@ -984,6 +1007,21 @@ section.panel { border-radius: 14px; }
             <div class="kaart-kop" style="padding:16px 20px 0"><h3>Wie luistert er nu?</h3><small id="lsBijgewerkt">Laden…</small></div>
             <div class="lstabel-wrap"><table class="lstabel"><thead><tr><th>Bezoeker</th><th>Apparaat</th><th>Land</th><th>Luistert al</th><th>Wat er speelt</th><th>Status</th></tr></thead><tbody id="lsRijen"></tbody></table></div>
           </div>
+          <div class="kaart st-kaart">
+            <div class="kaart-kop"><h3>Statistieken</h3>
+              <div class="st-periode" role="group" aria-label="Periode">
+                <button type="button" data-dagen="1">Vandaag</button><button type="button" data-dagen="7" aria-pressed="true">7 dagen</button><button type="button" data-dagen="30">30 dagen</button>
+              </div>
+            </div>
+            <div class="stats" id="stTegels"><div class="stat" style="cursor:default"><span class="lbl">Laden…</span></div></div>
+            <div class="st-blok" id="stDagBlok"><h4>Bezoekers per dag</h4><div class="st-staaf" id="stDagen"></div></div>
+            <div class="st-blok"><h4>Drukste uren <small>(Nederlandse tijd, start van het bezoek)</small></h4><div class="st-staaf uren" id="stUren"></div></div>
+            <div class="st-twee">
+              <div class="st-blok"><h4>Landen</h4><div class="lstabel-wrap"><table class="lstabel st-tabel"><thead><tr><th>Land</th><th>Bezoekers</th><th>Gem. duur</th><th>Luistertijd</th></tr></thead><tbody id="stLanden"></tbody></table></div></div>
+              <div class="st-blok"><h4>Apparaten</h4><div class="lstabel-wrap"><table class="lstabel st-tabel"><thead><tr><th>Apparaat</th><th>Bezoekers</th><th>Gem. duur</th></tr></thead><tbody id="stApparaten"></tbody></table></div></div>
+            </div>
+            <p class="hint" style="margin:0" id="stUitleg">Telt vanaf het moment dat deze functie aanstond. <b>Bezoekers</b> = verschillende apparaten; <b>bezoeken</b> = elke keer dat de site werd geopend. <b>Luistertijd</b> telt alleen als er muziek mét geluid speelde. Volledig anoniem: geen namen of IP-adressen.</p>
+          </div>
           <p class="hint" style="margin:0">Elke 15 seconden bijgewerkt. Het land komt uit de <b>tijdzone</b> van het apparaat, niet uit het IP-adres. Het bezoekersnummer is willekeurig en blijft hetzelfde op hetzelfde apparaat, zodat je ziet of iemand terugkomt. Luisteraars met een oudere versie van de site (nog niet ververst) tonen “onbekend”.</p>
         </div>
       </section>
@@ -1017,13 +1055,22 @@ section.panel { border-radius: 14px; }
           </label>
           <div class="add"><button class="btn ghost" type="button" id="fbClear">Teller uitzetten</button></div>
           <label class="f" for="fbRules">Regels voor de database (stap 3)
-            <textarea id="fbRules" rows="20" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
+            <textarea id="fbRules" rows="26" readonly spellcheck="false" style="font: .85rem/1.4 ui-monospace, monospace; color: var(--ink); background: #000; border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;">{
   "rules": {
     "online": {
       ".read": true,
       "$id": {
         ".write": true,
         ".validate": "!newData.exists() || newData.hasChildren(['t'])"
+      }
+    },
+    "sessies": {
+      ".read": true,
+      "$dag": {
+        "$id": {
+          ".write": true,
+          ".validate": "!newData.exists() || newData.hasChildren(['t'])"
+        }
       }
     },
     "kapot": {
@@ -2232,7 +2279,7 @@ function toonPagina(k, scroll = true) {
   $("crumbNu").textContent = PAGINAS[k][0];
   try { localStorage.setItem(PAGINA_OPSLAG, k); } catch (e) {}
   if (k === "overzicht") renderOverzicht();
-  if (k === "p-luisteraars") { renderLuisteraars(); haalTeller(); }
+  if (k === "p-luisteraars") { renderLuisteraars(); haalTeller(); haalStatistieken(); }
   if (k === "p-verzoek") haalVerzoekjes();
   if (["p-algemeen", "p-blokken", "p-zenders"].includes(k)) haalTeller();
   if (scroll) window.scrollTo({ top: 0 });
@@ -2329,6 +2376,69 @@ async function ruimKapotOp() {
   } catch (e) { /* stil: volgende keer opnieuw */ }
   finally { kapotBezig = false; }
 }
+// ---------- Statistieken: bezoeken per dag/week/maand (anoniem, uit "sessies" in Firebase) ----------
+let stDagen = 7, stCache = null, stBezig = false;
+const stDagKey = (d) => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); } catch (e) { return d.toISOString().slice(0, 10); } };
+const stUur = (ms) => { try { return +new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "2-digit", hourCycle: "h23" }).format(new Date(ms)); } catch (e) { return new Date(ms).getHours(); } };
+const stDuur = (s) => { s = Math.round(s || 0); if (s < 60) return s + " sec"; const m = Math.round(s / 60); if (m < 60) return m + " min"; return Math.floor(m / 60) + " u " + (m % 60) + " min"; };
+const stKort = (s) => { s = Math.round(s || 0); if (s < 3600) return stDuur(s); const u = s / 3600; return (u < 10 ? u.toFixed(1).replace(".", ",") : Math.round(u)) + " uur"; };
+const stLand = (tz) => { const l = TZ_LAND[tz]; return l ? l[0] + " " + l[1] : tz ? tz.split("/").pop().replace(/_/g, " ") : "Onbekend"; };
+async function haalStatistieken() {
+  const fb = data && data.site && data.site.teller && data.site.teller.firebase;
+  if (!fb || !fb.databaseURL) { $("stTegels").innerHTML = '<div class="stat" style="cursor:default"><span class="lbl">Zet eerst de bezoekersteller aan</span></div>'; return; }
+  if (stBezig) return; stBezig = true;
+  try {
+    const url = fb.databaseURL.replace(/\/$/, "");
+    const van = stDagKey(new Date(Date.now() - 29 * 864e5));
+    const r = await fetch(`${url}/sessies.json?orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent('"' + van + '"')}`);
+    if (!r.ok) throw new Error(r.status);
+    const ruw = (await r.json()) || {};
+    stCache = [];
+    Object.entries(ruw).forEach(([dag, sessies]) => Object.values(sessies || {}).forEach((s) => { if (s && s.t) stCache.push(Object.assign({ dag }, s)); }));
+    renderStatistieken();
+  } catch (e) {
+    $("stTegels").innerHTML = '<div class="stat" style="cursor:default"><span class="lbl">Kon de statistieken niet ophalen</span><span class="sub">Staan de nieuwe regels al in Firebase? (Bezoekersteller → Regels kopiëren)</span></div>';
+  } finally { stBezig = false; }
+}
+function renderStatistieken() {
+  if (!stCache) return;
+  const dagen = []; for (let i = stDagen - 1; i >= 0; i--) dagen.push(stDagKey(new Date(Date.now() - i * 864e5)));
+  const set = new Set(dagen), s = stCache.filter((x) => set.has(x.dag));
+  const uniek = new Set(s.map((x) => x.id || "?"));
+  const nieuw = new Set(s.filter((x) => x.nw).map((x) => x.id)).size;
+  const som = (a, k) => a.reduce((n, x) => n + (+x[k] || 0), 0);
+  const durTot = som(s, "dur"), ltTot = som(s, "lt");
+  const luisteraars = new Set(s.filter((x) => (+x.lt || 0) >= 30).map((x) => x.id)).size;
+  const tvs = s.filter((x) => x.tv || /tv/i.test(x.dev || "")).length;
+  $("stTegels").innerHTML = `
+    <div class="stat" style="cursor:default"><span class="lbl">Bezoekers</span><span class="val">${uniek.size}</span><span class="sub"><b>${s.length}</b> bezoeken · ${nieuw} nieuw</span></div>
+    <div class="stat" style="cursor:default"><span class="lbl">Luisteraars</span><span class="val">${luisteraars}</span><span class="sub">luisterden minstens 30 sec met geluid</span></div>
+    <div class="stat" style="cursor:default"><span class="lbl">Gem. bezoekduur</span><span class="val">${s.length ? stDuur(durTot / s.length) : "–"}</span><span class="sub">${tvs} bezoek${tvs === 1 ? "" : "en"} op een tv</span></div>
+    <div class="stat" style="cursor:default"><span class="lbl">Totale luistertijd</span><span class="val">${stKort(ltTot)}</span><span class="sub">gem. ${s.length ? stDuur(ltTot / s.length) : "–"} per bezoek</span></div>`;
+  // per dag
+  $("stDagBlok").hidden = stDagen === 1;
+  const perDag = dagen.map((d) => { const a = s.filter((x) => x.dag === d); return { d, n: new Set(a.map((x) => x.id)).size, b: a.length, lt: som(a, "lt") }; });
+  const maxD = Math.max(1, ...perDag.map((x) => x.n));
+  const dLabel = (d) => { const [y, m, dd] = d.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, dd, 12)); return dt.toLocaleDateString("nl-NL", stDagen > 7 ? { day: "numeric", month: "numeric", timeZone: "UTC" } : { weekday: "short", day: "numeric", timeZone: "UTC" }); };
+  $("stDagen").innerHTML = perDag.map((x, i) => `<div class="k${x.n ? "" : " leeg"}" data-tip="${esc(dLabel(x.d))}\n${x.n} bezoekers · ${x.b} bezoeken\nluistertijd ${stDuur(x.lt)}">${stDagen <= 7 && x.n ? `<b>${x.n}</b>` : ""}<i style="height:${Math.round(x.n / maxD * 100)}%"></i>${stDagen <= 7 || i % 5 === 0 || i === perDag.length - 1 ? `<span>${esc(dLabel(x.d))}</span>` : ""}</div>`).join("");
+  // per uur
+  const uren = Array.from({ length: 24 }, () => 0); s.forEach((x) => { uren[stUur(+x.t)]++; });
+  const maxU = Math.max(1, ...uren);
+  $("stUren").innerHTML = uren.map((n, u) => `<div class="k${n ? "" : " leeg"}" data-tip="${String(u).padStart(2, "0")}:00–${String(u).padStart(2, "0")}:59\n${n} bezoek${n === 1 ? "" : "en"} gestart"><i style="height:${Math.round(n / maxU * 100)}%"></i>${u % 3 === 0 ? `<span>${u}u</span>` : ""}</div>`).join("");
+  // landen en apparaten
+  const groep = (sleutel) => { const m = new Map(); s.forEach((x) => { const k = sleutel(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m.entries()].map(([k, a]) => ({ k, a, u: new Set(a.map((x) => x.id)).size })).sort((p, q) => q.u - p.u || q.a.length - p.a.length); };
+  const leeg = (n) => `<tr class="leeg"><td colspan="${n}">Nog geen bezoeken in deze periode.</td></tr>`;
+  const landen = groep((x) => stLand(x.tz)), maxL = Math.max(1, ...landen.map((x) => x.u));
+  $("stLanden").innerHTML = landen.length ? landen.slice(0, 12).map((g) => `<tr><td>${esc(g.k)}<span class="aandeel" style="width:${Math.round(g.u / maxL * 100)}%"></span></td><td><b>${g.u}</b> <small>· ${g.a.length} bezoeken</small></td><td>${stDuur(som(g.a, "dur") / g.a.length)}</td><td>${stDuur(som(g.a, "lt"))}</td></tr>`).join("") : leeg(4);
+  const app = groep((x) => (x.tv && !/tv/i.test(x.dev || "") ? (x.dev || "Onbekend") + " (tv-modus)" : x.dev || "Onbekend"));
+  $("stApparaten").innerHTML = app.length ? app.slice(0, 10).map((g) => `<tr><td>${APPARAAT_IC[g.k] || (/tv/i.test(g.k) ? "📺" : "❔")} ${esc(g.k)}</td><td><b>${g.u}</b> <small>· ${Math.round(g.a.length / s.length * 100)}%</small></td><td>${stDuur(som(g.a, "dur") / g.a.length)}</td></tr>`).join("") : leeg(3);
+}
+document.querySelectorAll(".st-periode button").forEach((b) => b.addEventListener("click", () => {
+  stDagen = +b.dataset.dagen;
+  document.querySelectorAll(".st-periode button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  renderStatistieken();
+}));
+setInterval(() => { if (huidigePagina === "p-luisteraars" && !document.hidden) haalStatistieken(); }, 60000);
 // ---------- Verzoekjes van luisteraars ----------
 async function haalVerzoekjes() {
   const fb = data && data.site && data.site.teller && data.site.teller.firebase;
