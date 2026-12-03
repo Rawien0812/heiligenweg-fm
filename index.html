@@ -2726,7 +2726,8 @@ $("bell").addEventListener("click", () => {
 
 // Telefoon ontgrendeld of terug naar dit tabblad: pauzeerde de telefoon de muziek, speel dan verder.
 function resumeIfWanted() {
-  if (document.visibilityState !== "visible" || !ready || !userWants) return;
+  const pipAan = !!(document.pictureInPictureElement || document.querySelector("video[data-pip-aan]"));
+  if ((document.visibilityState !== "visible" && !pipAan) || !ready || !userWants) return;
   const s = player.getPlayerState();
   if (s === YT.PlayerState.PAUSED || s === YT.PlayerState.CUED) {
     player.playVideo();
@@ -3580,13 +3581,23 @@ function zetCredits(el, naam) {
   }
   ["pointerdown", "touchstart", "keydown"].forEach((ev) => document.addEventListener(ev, maakKlaar, { once: true, capture: true }));
   // ▶/⏸ in het PiP-venster bedient de radio
-  let zelf = false;
-  v.addEventListener("pause", () => { if (zelf || !inPip()) return; if (playing) $("play").click(); });
-  v.addEventListener("play", () => { if (zelf || !inPip()) return; if (!playing) $("play").click(); });
+  let zelf = false, wisselMoment = 0;
+  // iOS pauzeert de PiP-video heel even als je de browser wegveegt of terugkomt: dat is geen pauze van de luisteraar
+  document.addEventListener("visibilitychange", () => { wisselMoment = Date.now(); });
+  const systeem = () => Date.now() - wisselMoment < 2000;
+  v.addEventListener("pause", () => {
+    if (zelf || !inPip()) return;
+    if (systeem()) { setTimeout(() => { zelf = true; v.play().catch(() => {}); zelf = false; }, 150); return; }   // meteen weer door
+    if (playing) $("play").click();                     // echte ⏸ in het PiP-venster
+  });
+  v.addEventListener("play", () => { if (zelf || !inPip()) return; if (!playing) { userWants = true; $("play").click(); } });
   const inPip = () => document.pictureInPictureElement === v || v.webkitPresentationMode === "picture-in-picture";
-  setInterval(() => {                                     // video volgt de radio (afspelen/pauze), zodat het PiP-icoon klopt
+  setInterval(() => {
     if (!klaar || !inPip()) return;
-    zelf = true; try { if (playing && v.paused) v.play().catch(() => {}); else if (!playing && !v.paused) v.pause(); } catch (e) {} zelf = false;
+    // De telefoon pauzeerde YouTube (browser op de achtergrond) terwijl de luisteraar nog wil luisteren: zelf weer starten
+    try { if (userWants && ready && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo(); } catch (e) {}
+    // PiP-video volgt de radio, zodat ▶/⏸ in het venster klopt (niet stilzetten zolang de luisteraar wil luisteren)
+    zelf = true; try { if ((playing || userWants) && v.paused) v.play().catch(() => {}); else if (!playing && !userWants && !v.paused) v.pause(); } catch (e) {} zelf = false;
   }, 1000);
   try {                                                   // vorig/volgend (waar de browser die knoppen toont)
     navigator.mediaSession.setActionHandler("previoustrack", () => $("prev").click());
@@ -3602,7 +3613,7 @@ function zetCredits(el, naam) {
     } catch (e) { fallbackWebkit(); }
   });
   function fallbackWebkit() { try { if (v.webkitSetPresentationMode) v.webkitSetPresentationMode("picture-in-picture"); } catch (e) {} }
-  const status = () => knop.setAttribute("aria-pressed", String(inPip()));
+  const status = () => { knop.setAttribute("aria-pressed", String(inPip())); if (inPip()) v.setAttribute("data-pip-aan", ""); else v.removeAttribute("data-pip-aan"); };
   v.addEventListener("enterpictureinpicture", status); v.addEventListener("leavepictureinpicture", status); v.addEventListener("webkitpresentationmodechanged", status);
 })();
 </script>
