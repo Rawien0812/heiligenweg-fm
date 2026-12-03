@@ -3265,6 +3265,12 @@ loadZenders().then(() => {
 }).catch(() => {
   setText("lcdTitle", "Zenders konden niet laden. Ververs de pagina.");
 });
+// Video-id van wat nu speelt (ook bij nummers uit een afspeellijst/kanaal), als [_, id] zoals een regex-match
+function nuVideoId() {
+  try { const v = huidig().vid; if (v && /^[\w-]{11}$/.test(v)) return [null, v]; } catch (e) {}
+  try { const d = player && player.getVideoData && player.getVideoData(); if (d && /^[\w-]{11}$/.test(d.video_id || "")) return [null, d.video_id]; } catch (e) {}
+  return /[?&]v=([\w-]{6,})/.exec(($("ytLink") || {}).href || "");
+}
 // "Credits to: <kanaal>" onder de titel (kanaal/artiest blijft rood, het voorvoegsel grijs)
 function zetCredits(el, naam) {
   naam = String(naam || "").split(" · ").filter((d) => d && !/^(nieuw|aanvraag)$/i.test(d.trim()) && !/^\d+\s*bpm$/i.test(d.trim())).join(" · ");   // alleen kanaal/artiest
@@ -3429,7 +3435,7 @@ function zetCredits(el, naam) {
     const n = $("tOnline").textContent, heeft = n && n !== "–";
     $("nlLuis").hidden = !heeft; zet("nlLuisN", n);
     zet("nlMsub", (B.classList.contains("playing") ? "● live" : "❚❚ gepauzeerd") + (heeft ? ` · ${n} luisteraars` : ""));
-    const m = /[?&]v=([\w-]{6,})/.exec(($("ytLink") || {}).href || "");
+    const m = nuVideoId();
     const foto = m ? `url("https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg")` : "";
     if (foto !== laatsteFoto) { laatsteFoto = foto; dash.style.setProperty("--nl-foto", foto || "none"); $("nlMfoto").style.backgroundImage = foto; }
     info.querySelectorAll("[data-bron]").forEach((e) => { const o = $(e.dataset.bron); if (o && e.textContent !== o.textContent) e.textContent = o.textContent; });
@@ -3507,7 +3513,7 @@ function zetCredits(el, naam) {
         const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
         q("b").textContent = nuB && nuB.naam ? " · " + nuB.naam : "";
         d.body.classList.toggle("speelt", !!playing);
-        const m = /[?&]v=([\w-]{6,})/.exec(($("ytLink") || {}).href || "");
+        const m = nuVideoId();
         const foto = m ? `url("https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg")` : "none";
         if (q("h").style.backgroundImage !== foto) q("h").style.backgroundImage = foto;
         let t = 0, du = 0; try { if (ready) { t = player.getCurrentTime() || 0; du = player.getDuration() || 0; } } catch (e) {}
@@ -3546,7 +3552,7 @@ function zetCredits(el, naam) {
     return uit;
   };
   function teken() {
-    const m = /[?&]v=([\w-]{6,})/.exec(($("ytLink") || {}).href || "");
+    const m = nuVideoId();
     const url = m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : "";
     if (url !== hoesUrl) { hoesUrl = url; hoesOk = false; if (url) hoes.src = url; }
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
@@ -3615,6 +3621,42 @@ function zetCredits(el, naam) {
   function fallbackWebkit() { try { if (v.webkitSetPresentationMode) v.webkitSetPresentationMode("picture-in-picture"); } catch (e) {} }
   const status = () => { knop.setAttribute("aria-pressed", String(inPip())); if (inPip()) v.setAttribute("data-pip-aan", ""); else v.removeAttribute("data-pip-aan"); };
   v.addEventListener("enterpictureinpicture", status); v.addEventListener("leavepictureinpicture", status); v.addEventListener("webkitpresentationmodechanged", status);
+})();
+
+// ---------- Vergrendelscherm / bediening van de telefoon: hoes, titel, credits en ⏮ ⏯ ⏭ (Media Session) ----------
+(function () {
+  if (!("mediaSession" in navigator) || typeof MediaMetadata !== "function") return;
+  const ms = navigator.mediaSession;
+  const zet = (actie, fn) => { try { ms.setActionHandler(actie, fn); } catch (e) {} };
+  zet("play", () => { userWants = true; if (!playing) $("play").click(); });
+  zet("pause", () => { if (playing) $("play").click(); });
+  zet("previoustrack", () => $("prev").click());
+  zet("nexttrack", () => $("next").click());
+  zet("seekbackward", null); zet("seekforward", null); zet("seekto", null);   // radio: geen 10 sec terug/vooruit, wel vorig/volgend
+  let sleutel = "";
+  setInterval(() => {
+    try {
+      const titel = lcdRaw.lcdTitle || "";
+      if (!titel || /laden|start|tik|druk/i.test(titel) && !playing) return;
+      const art = String(lcdRaw.lcdArtist || "").split(" · ").filter((x) => x && !/^(nieuw|aanvraag)$/i.test(x.trim()) && !/^\d+\s*bpm$/i.test(x.trim())).join(" · ");
+      const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
+      const naam = (($("siteTitle") || {}).textContent || "Heiligenweg FM").trim();
+      const m = nuVideoId();
+      const k = [titel, art, nuB && nuB.naam, m && m[1]].join("|");
+      if (k !== sleutel) {
+        sleutel = k;
+        const hoes = m ? [
+          { src: `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg`, sizes: "320x180", type: "image/jpeg" },
+          { src: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" },
+          { src: `https://i.ytimg.com/vi/${m[1]}/sddefault.jpg`, sizes: "640x480", type: "image/jpeg" }
+        ] : [{ src: new URL("images/delen.jpg", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
+        ms.metadata = new MediaMetadata({ title: titel, artist: art ? "Credits to: " + art : naam, album: naam + (nuB && nuB.naam ? " · " + nuB.naam : ""), artwork: hoes });
+      }
+      ms.playbackState = playing ? "playing" : "paused";
+      let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
+      if (d > 0 && ms.setPositionState) ms.setPositionState({ duration: d, position: Math.min(t, d), playbackRate: 1 });
+    } catch (e) {}
+  }, 1000);
 })();
 </script>
 </body>
