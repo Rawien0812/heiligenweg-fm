@@ -3682,16 +3682,18 @@ function zetCredits(el, naam) {
       const logo = (($("nlLogo") || {}).textContent || "HFM").trim();
       const m = nuVideoId(), vid = m && m[1] && /^[\w-]{11}$/.test(m[1]) ? m[1] : "";
       const balk = naam + (nuB && nuB.naam ? " · " + nuB.naam : "");
-      if (vid && vid !== hoesVid) maakHoes(vid, logo, balk);
+      if (vid && vid !== hoesVid && !IOS) maakHoes(vid, logo, balk);   // iPhone/iPad tonen zelfgemaakte (blob) afbeeldingen niet
       // regel onder de titel wisselt om de 8 seconden: credits → zender/blok → eigen berichten
       const regels = [art ? "Credits to: " + art : "", balk, ...LOCK_BERICHTEN].filter(Boolean);
       if (Date.now() - laatsteWissel > 8000) { laatsteWissel = Date.now(); stap = (stap + 1) % Math.max(1, regels.length); }
       const regel = regels[stap % Math.max(1, regels.length)] || naam;
-      const hoes = vid && hoesVid === vid && hoesBlob ? [{ src: hoesBlob, sizes: "960x540", type: "image/jpeg" }]
+      const zenderKaart = [{ src: new URL("images/delen.jpg?v=1", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
+      const hoes = IOS && regel === balk ? zenderKaart                              // iPhone: bij de zenderregel het logo/de zenderkaart
+        : vid && hoesVid === vid && hoesBlob ? [{ src: hoesBlob, sizes: "960x540", type: "image/jpeg" }]
         : vid ? [
           { src: `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`, sizes: "320x180", type: "image/jpeg" },
           { src: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" }
-        ] : [{ src: new URL("images/delen.jpg", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
+        ] : zenderKaart;
       const k = [titel, regel, hoes[0].src].join("|");
       if (k !== sleutel) {
         sleutel = k;
