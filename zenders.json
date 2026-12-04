@@ -4742,11 +4742,6 @@
         "artiest": "Muziekformatie Goodvibezz"
       },
       {
-        "video": "m408lyKBvOk",
-        "titel": "KRISHWAM CHEDI || NA MANU MIX || BAITHAK XPREZZ (100% LIVE)",
-        "artiest": "Muziekformatie Goodvibezz"
-      },
-      {
         "video": "y5BfOOTXrWo",
         "titel": "DAHIYA MORE LELE || KRISHWAM CHEDI || BAITHAK XPREZZ ",
         "artiest": "Muziekformatie Goodvibezz"
@@ -4790,6 +4785,9 @@
         "full concert",
         "volledige show",
         "jam session"
+      ],
+      "toestaan": [
+        "Official Music Video"
       ],
       "min": 100,
       "max": 720,
