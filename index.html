@@ -1849,8 +1849,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshCre
 let creditTimer = null;
 window.addEventListener("resize", () => { clearTimeout(creditTimer); creditTimer = setTimeout(refreshCredits, 200); });
 
+var LOCK_BERICHTEN = [];                                // eigen berichten voor het vergrendelscherm (beheer → Teksten)
 function applySite(site) {
   if (!site) return;
+  LOCK_BERICHTEN = String(site.lockberichten || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10);
   const txt = (id, v) => { if (v != null && $(id)) $(id).textContent = v; };
   txt("siteTitle", site.titel);
   txt("siteWelkomGroot", site.welkom_groot);
@@ -3623,7 +3625,7 @@ function zetCredits(el, naam) {
   v.addEventListener("enterpictureinpicture", status); v.addEventListener("leavepictureinpicture", status); v.addEventListener("webkitpresentationmodechanged", status);
 })();
 
-// ---------- Vergrendelscherm / bediening van de telefoon: hoes, titel, credits en ⏮ ⏯ ⏭ (Media Session) ----------
+// ---------- Vergrendelscherm / bediening van de telefoon: hoes met logo, titel, wisselende regel en ⏮ ⏯ ⏭ (Media Session) ----------
 (function () {
   if (!("mediaSession" in navigator) || typeof MediaMetadata !== "function") return;
   const ms = navigator.mediaSession;
@@ -3633,7 +3635,43 @@ function zetCredits(el, naam) {
   zet("previoustrack", () => $("prev").click());
   zet("nexttrack", () => $("next").click());
   zet("seekbackward", null); zet("seekforward", null); zet("seekto", null);   // radio: geen 10 sec terug/vooruit, wel vorig/volgend
-  let sleutel = "";
+
+  // Hoes met het stationslogo erop (thumbnail + rood logo-rondje + balk met blok). Lukt dat niet (beveiliging van de afbeelding), dan de gewone thumbnail.
+  let hoesVid = "", hoesBlob = "", hoesBezig = false;
+  function maakHoes(vid, logo, balk) {
+    if (hoesBezig || !vid) return; hoesBezig = true;
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const W = 960, H = 540, c = document.createElement("canvas"); c.width = W; c.height = H;
+        const x = c.getContext("2d");
+        const z = Math.max(W / img.naturalWidth, H / img.naturalHeight);            // vullen (zwarte randen van hqdefault wegsnijden)
+        const zw = img.naturalWidth * z * 1.34, zh = img.naturalHeight * z * 1.34;
+        x.drawImage(img, (W - zw) / 2, (H - zh) / 2, zw, zh);
+        const g = x.createLinearGradient(0, H - 150, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.65)");
+        x.fillStyle = g; x.fillRect(0, H - 150, W, 150);
+        x.fillStyle = "#e8202a"; x.beginPath(); x.arc(84, 84, 56, 0, 7); x.fill();                   // logo-rondje
+        x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 11px Inter, system-ui, sans-serif"; x.fillText("ONLINE 24/7", 84, 66);
+        x.font = "900 34px Inter, system-ui, sans-serif"; x.fillText(logo, 84, 100); x.textAlign = "start";
+        if (balk) {                                                                     // balk onderin: blok / zendernaam
+          x.font = "700 30px Inter, system-ui, sans-serif";
+          const tw = Math.min(W - 80, x.measureText(balk).width + 64);
+          x.fillStyle = "#e8202a"; x.beginPath(); if (x.roundRect) x.roundRect(28, H - 84, tw, 56, 28); else x.rect(28, H - 84, tw, 56); x.fill();
+          x.fillStyle = "#fff"; x.fillText(balk, 60, H - 46, tw - 64);
+        }
+        c.toBlob((b) => {
+          hoesBezig = false;
+          if (!b) return;
+          if (hoesBlob) URL.revokeObjectURL(hoesBlob);
+          hoesBlob = URL.createObjectURL(b); hoesVid = vid; sleutel = "";             // metadata opnieuw zetten met de nieuwe hoes
+        }, "image/jpeg", .9);
+      } catch (e) { hoesBezig = false; hoesVid = vid; hoesBlob = ""; }               // afbeelding mag niet bewerkt worden: gewone thumbnail
+    };
+    img.onerror = () => { hoesBezig = false; hoesVid = vid; hoesBlob = ""; };
+    img.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+  }
+
+  let sleutel = "", stap = 0, laatsteWissel = 0;
   setInterval(() => {
     try {
       const titel = lcdRaw.lcdTitle || "";
@@ -3641,16 +3679,23 @@ function zetCredits(el, naam) {
       const art = String(lcdRaw.lcdArtist || "").split(" · ").filter((x) => x && !/^(nieuw|aanvraag)$/i.test(x.trim()) && !/^\d+\s*bpm$/i.test(x.trim())).join(" · ");
       const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
       const naam = (($("siteTitle") || {}).textContent || "Heiligenweg FM").trim();
-      const m = nuVideoId();
-      const k = [titel, art, nuB && nuB.naam, m && m[1]].join("|");
+      const logo = (($("nlLogo") || {}).textContent || "HFM").trim();
+      const m = nuVideoId(), vid = m && m[1] && /^[\w-]{11}$/.test(m[1]) ? m[1] : "";
+      const balk = naam + (nuB && nuB.naam ? " · " + nuB.naam : "");
+      if (vid && vid !== hoesVid) maakHoes(vid, logo, balk);
+      // regel onder de titel wisselt om de 8 seconden: credits → zender/blok → eigen berichten
+      const regels = [art ? "Credits to: " + art : "", balk, ...LOCK_BERICHTEN].filter(Boolean);
+      if (Date.now() - laatsteWissel > 8000) { laatsteWissel = Date.now(); stap = (stap + 1) % Math.max(1, regels.length); }
+      const regel = regels[stap % Math.max(1, regels.length)] || naam;
+      const hoes = vid && hoesVid === vid && hoesBlob ? [{ src: hoesBlob, sizes: "960x540", type: "image/jpeg" }]
+        : vid ? [
+          { src: `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`, sizes: "320x180", type: "image/jpeg" },
+          { src: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" }
+        ] : [{ src: new URL("images/delen.jpg", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
+      const k = [titel, regel, hoes[0].src].join("|");
       if (k !== sleutel) {
         sleutel = k;
-        const hoes = m ? [
-          { src: `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg`, sizes: "320x180", type: "image/jpeg" },
-          { src: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" },
-          { src: `https://i.ytimg.com/vi/${m[1]}/sddefault.jpg`, sizes: "640x480", type: "image/jpeg" }
-        ] : [{ src: new URL("images/delen.jpg", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
-        ms.metadata = new MediaMetadata({ title: titel, artist: art ? "Credits to: " + art : naam, album: naam + (nuB && nuB.naam ? " · " + nuB.naam : ""), artwork: hoes });
+        ms.metadata = new MediaMetadata({ title: titel, artist: regel, album: balk, artwork: hoes });
       }
       ms.playbackState = playing ? "playing" : "paused";
       let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
