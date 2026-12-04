@@ -3671,7 +3671,7 @@ function zetCredits(el, naam) {
     img.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
   }
 
-  let sleutel = "", stap = 0, laatsteWissel = 0;
+  let sleutel = "", posTel = 0;
   setInterval(() => {
     try {
       const titel = lcdRaw.lcdTitle || "";
@@ -3682,26 +3682,24 @@ function zetCredits(el, naam) {
       const logo = (($("nlLogo") || {}).textContent || "HFM").trim();
       const m = nuVideoId(), vid = m && m[1] && /^[\w-]{11}$/.test(m[1]) ? m[1] : "";
       const balk = naam + (nuB && nuB.naam ? " · " + nuB.naam : "");
-      if (vid && vid !== hoesVid && !IOS) maakHoes(vid, logo, balk);   // iPhone/iPad tonen zelfgemaakte (blob) afbeeldingen niet
-      // regel onder de titel wisselt om de 8 seconden: credits → zender/blok → eigen berichten
-      const regels = [art ? "Credits to: " + art : "", balk, ...LOCK_BERICHTEN].filter(Boolean);
-      if (Date.now() - laatsteWissel > 8000) { laatsteWissel = Date.now(); stap = (stap + 1) % Math.max(1, regels.length); }
-      const regel = regels[stap % Math.max(1, regels.length)] || naam;
-      const zenderKaart = [{ src: new URL("images/delen.jpg?v=1", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
-      const hoes = IOS && regel === balk ? zenderKaart                              // iPhone: bij de zenderregel het logo/de zenderkaart
-        : vid && hoesVid === vid && hoesBlob ? [{ src: hoesBlob, sizes: "960x540", type: "image/jpeg" }]
+      if (vid && vid !== hoesVid && !IOS) maakHoes(vid, logo, balk);   // Android/computer: hoes met logo; iPhone/iPad tonen zelfgemaakte afbeeldingen niet
+      // Eén regel onder de titel: credits + eigen berichten. Is hij te lang, dan laat de telefoon hem zelf scrollen (geen gewissel = zuiniger).
+      const regel = [art ? "Credits to: " + art : balk, ...LOCK_BERICHTEN].join("  ✦  ");
+      const hoes = vid && hoesVid === vid && hoesBlob ? [{ src: hoesBlob, sizes: "960x540", type: "image/jpeg" }]
         : vid ? [
           { src: `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`, sizes: "320x180", type: "image/jpeg" },
           { src: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, sizes: "480x360", type: "image/jpeg" }
-        ] : zenderKaart;
+        ] : [{ src: new URL("images/delen.jpg?v=1", location.href).href, sizes: "1200x630", type: "image/jpeg" }];
       const k = [titel, regel, hoes[0].src].join("|");
-      if (k !== sleutel) {
+      if (k !== sleutel) {                               // alleen bijwerken als er echt iets verandert
         sleutel = k;
         ms.metadata = new MediaMetadata({ title: titel, artist: regel, album: balk, artwork: hoes });
       }
       ms.playbackState = playing ? "playing" : "paused";
-      let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
-      if (d > 0 && ms.setPositionState) ms.setPositionState({ duration: d, position: Math.min(t, d), playbackRate: 1 });
+      if (++posTel % 5 === 0 || posTel === 1) {           // voortgangsbalk om de 5 seconden (telefoon telt zelf verder)
+        let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
+        if (d > 0 && ms.setPositionState) ms.setPositionState({ duration: d, position: Math.min(t, d), playbackRate: 1 });
+      }
     } catch (e) {}
   }, 1000);
 })();
