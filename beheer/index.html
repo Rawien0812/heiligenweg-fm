@@ -1108,9 +1108,17 @@ section.panel { border-radius: 14px; }
         <div class="panel-body" id="p-kwaliteit-body" hidden>
           <p class="hint">Werkt bij het <b>ophalen</b> (artiesten, hits van kanalen, trending) én tijdens het <b>afspelen</b> op de site: een nummer uit een kanaal of afspeellijst dat niet door de keuring komt, wordt meteen overgeslagen. Losse video’s die je zelf plakt, laat de beheerpagina altijd staan.</p>
           <label class="livebox" for="kw-aan"><input type="checkbox" id="kw-aan"> Kwaliteitsfilter aan</label>
-          <label class="f" for="kw-woorden">Woorden die niet in de titel mogen staan <span class="sub">gescheiden door komma’s; alleen hele woorden (‘live’ raakt ‘Alive’ niet)</span>
+          <label class="f" for="kw-woorden">Woorden die niet in de titel mogen staan <span class="sub">gescheiden door komma’s; alleen hele woorden (‘live’ raakt ‘Alive’ niet); <b>#</b> = een getal, bijv. <b>dag #</b></span>
             <textarea id="kw-woorden" rows="4" style="font: inherit; color: var(--ink); background: var(--field); border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;"></textarea>
           </label>
+          <label class="f" for="kw-toestaan">Altijd toestaan <span class="sub">gescheiden door komma’s; staat één hiervan in de titel, dan mag de video altijd (wint van de woorden hierboven en van te kort/te lang)</span>
+            <textarea id="kw-toestaan" rows="2" placeholder="official music video, official video, official audio" style="font: inherit; color: var(--ink); background: var(--field); border: 1px solid #2c5a3b; border-radius: 8px; padding: 9px 11px; resize: vertical;"></textarea>
+          </label>
+          <p class="hint" style="margin:0"><b>Tip: <code>#</code> = een getal.</b> Zet bij de verboden woorden bijvoorbeeld <code>dag #</code>, <code>day #</code>, <code>vlog #</code> of <code>aflevering #</code> om “Dag 12”, “DAY 3”, “vlog 45” weg te halen. <code>#shorts</code> (met een letter erachter) blijft gewoon de hashtag.</p>
+          <label class="f" for="kw-test">Probeer een titel <span class="sub">typ of plak een videotitel en zie meteen of hij mag</span>
+            <input type="text" id="kw-test" placeholder="bijv. Shivam Rajaram - Natraj (Official Music Video)">
+          </label>
+          <p class="msg" id="kw-testuit" aria-live="polite"></p>
           <div class="grid2">
             <label class="f" for="kw-min">Korter dan dit valt af <span class="sub">shorts en reels</span>
               <select id="kw-min"><option value="0">geen grens</option><option value="60">1:00</option><option value="90">1:30</option><option value="100">1:40</option><option value="120">2:00</option><option value="150">2:30</option></select>
@@ -1283,17 +1291,22 @@ const KW_STANDAARD = ["live", "vlog", "vlogs", "reel", "reels", "short", "shorts
   "rehearsal", "repetitie", "oefenen", "practice", "riyaz", "soundcheck", "interview", "podcast", "aftermovie", "teaser", "trailer",
   "promo", "unboxing", "q&a", "full show", "full concert", "volledige show", "jam session"];
 function kw() {
-  data.site.kwaliteit = Object.assign({ aan: true, woorden: KW_STANDAARD.slice(), min: 100, max: 720, hd: true }, data.site.kwaliteit || {});
+  data.site.kwaliteit = Object.assign({ aan: true, woorden: KW_STANDAARD.slice(), toestaan: [], min: 100, max: 720, hd: true }, data.site.kwaliteit || {});
   return data.site.kwaliteit;
 }
-function kwRegex() {
-  const ws = (kw().woorden || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+// Woordenlijst → regex. "#" = een getal (tenzij er een letter achter staat, zoals #shorts); spaties mogen ontbreken of dubbel zijn.
+function kwPatroon(lijst) {
+  const ws = (lijst || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+  if (!ws.length) return null;
   const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return ws.length ? new RegExp("(^|[^\\p{L}\\p{N}])(" + ws.map(esc).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "iu") : null;
+  const deel = (w) => esc(w).replace(/#(?!\p{L})/gu, "\\d+").replace(/\s+/g, "\\s*");
+  return new RegExp("(^|[^\\p{L}\\p{N}])(" + ws.map(deel).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "iu");
 }
+function kwRegex() { return kwPatroon(kw().woorden); }
 // "" = goedgekeurd, anders de reden
 function afgekeurd(title, sec) {
   const k = kw(); if (!k.aan) return "";
+  const ok = kwPatroon(k.toestaan); if (ok && ok.test(String(title || ""))) return "";   // "altijd toestaan" wint
   const re = kwRegex(); const m = re && String(title || "").match(re);
   if (m) return `‘${m[2]}’ in de titel`;
   if (sec && k.min && sec < k.min) return "te kort";
@@ -1305,11 +1318,24 @@ function fillKw() {
   const k = kw();
   $("kw-aan").checked = k.aan !== false; $("kw-hd").checked = !!k.hd;
   $("kw-woorden").value = (k.woorden || []).join(", ");
+  $("kw-toestaan").value = (k.toestaan || []).join(", ");
   $("kw-min").value = String(k.min || 0); $("kw-max").value = String(k.max || 0);
 }
 $("kw-aan").addEventListener("change", () => { kw().aan = $("kw-aan").checked; setDirty(true); });
 $("kw-hd").addEventListener("change", () => { kw().hd = $("kw-hd").checked; setDirty(true); });
 $("kw-woorden").addEventListener("input", () => { kw().woorden = $("kw-woorden").value.split(",").map((w) => w.trim()).filter(Boolean); setDirty(true); });
+$("kw-toestaan").addEventListener("input", () => { kw().toestaan = $("kw-toestaan").value.split(",").map((w) => w.trim()).filter(Boolean); setDirty(true); kwTest(); });
+$("kw-woorden").addEventListener("input", kwTest);
+$("kw-test").addEventListener("input", kwTest);
+function kwTest() {                                       // titel proberen: mag hij of niet?
+  const t = $("kw-test").value.trim(), uit = $("kw-testuit");
+  if (!t) { uit.textContent = ""; uit.className = "msg"; return; }
+  const k = kw(), ok = kwPatroon(k.toestaan), m = ok && t.match(ok);
+  if (!k.aan) { uit.className = "msg"; uit.textContent = "Het filter staat uit: alles mag."; return; }
+  if (m) { uit.className = "msg ok"; uit.textContent = `✓ Mag: staat op ‘altijd toestaan’ (‘${m[2]}’).`; return; }
+  const why = afgekeurd(t, 0);
+  uit.className = "msg " + (why ? "bad" : "ok"); uit.textContent = why ? `✕ Wordt weggehaald: ${why}.` : "✓ Mag.";
+}
 $("kw-min").addEventListener("change", () => { kw().min = +$("kw-min").value; setDirty(true); });
 $("kw-max").addEventListener("change", () => { kw().max = +$("kw-max").value; setDirty(true); });
 $("kwClean").addEventListener("click", () => {

@@ -1390,9 +1390,17 @@ const KW_STANDAARD = ["live", "vlog", "vlogs", "reel", "reels", "short", "shorts
 let KW = { aan: true, woorden: KW_STANDAARD, min: 100, max: 720 };
 const escRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 let kwRegex = null;
+// Woordenlijst → regex. "#" = een getal (tenzij er een letter achter staat, zoals #shorts); spaties mogen ook ontbreken of dubbel zijn.
+function kwPatroon(lijst) {
+  const ws = (lijst || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
+  if (!ws.length) return null;
+  const deel = (w) => escRe(w).replace(/#(?!\p{L})/gu, "\\d+").replace(/\s+/g, "\\s*");
+  return new RegExp("(^|[^\\p{L}\\p{N}])(" + ws.map(deel).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "iu");
+}
+let kwToestaan = null;
 function bouwKwRegex() {
-  const ws = (KW.woorden || []).map((w) => String(w).trim().toLowerCase()).filter(Boolean);
-  kwRegex = ws.length ? new RegExp("(^|[^\\p{L}\\p{N}])(" + ws.map(escRe).join("|") + ")(?=$|[^\\p{L}\\p{N}])", "iu") : null;
+  kwRegex = kwPatroon(KW.woorden);
+  kwToestaan = kwPatroon(KW.toestaan);
 }
 bouwKwRegex();
 // Geeft de reden terug als een nummer niet door de keuring komt, anders "".
@@ -1400,6 +1408,7 @@ let UIT = new Set();                                  // nummers die in /beheer/
 function slechtNummer(title, dur, id) {
   if (id && UIT.has(id)) return "verwijderd in beheer";
   if (!KW.aan) return "";
+  if (kwToestaan && kwToestaan.test(String(title || ""))) return "";   // "altijd toestaan" wint (bijv. Official Music Video)
   const m = kwRegex && String(title || "").match(kwRegex);
   if (m) return `‘${m[2]}’ in de titel`;
   if (dur && KW.min && dur < KW.min) return "te kort (short/reel)";
@@ -1914,7 +1923,7 @@ async function loadZenders() {
   if (typeof tvClock === "function" && location.hash === "#tv") tvClock();
   if (data.site && data.site.kwaliteit) {
     const k = data.site.kwaliteit;
-    KW = { aan: k.aan !== false, woorden: Array.isArray(k.woorden) ? k.woorden : KW_STANDAARD, min: +k.min || 0, max: +k.max || 0 };
+    KW = { aan: k.aan !== false, woorden: Array.isArray(k.woorden) ? k.woorden : KW_STANDAARD, toestaan: Array.isArray(k.toestaan) ? k.toestaan : [], min: +k.min || 0, max: +k.max || 0 };
     bouwKwRegex();
   }
   LIVE = Object.assign({ aan: true, knop: "Live", onder: "Alles door elkaar", volgorde: "mix", bpm_van: "", bpm_tot: "" }, (data.site && data.site.live) || {});
