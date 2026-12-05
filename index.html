@@ -3581,6 +3581,8 @@ function zetCredits(el, naam) {
               (typeof v.webkitSupportsPresentationMode === "function" && v.webkitSupportsPresentationMode("picture-in-picture"));
   const c = document.createElement("canvas");
   if (!kan || typeof c.captureStream !== "function") return;
+  // iPhone/iPad als app op het beginscherm: Apple staat daar (nog) geen PiP toe, dus geen knop die niets doet
+  if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) return;
   const knop = $("pipKnop"); knop.hidden = false; knop.classList.add("pip-safari");
   const W = 640, H = 360; c.width = W; c.height = H;
   const ctx = c.getContext("2d");
