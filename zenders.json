@@ -4487,12 +4487,6 @@
                   "views": 223959
                 },
                 {
-                  "video": "VWvkSNz4pzI",
-                  "titel": "Vaaroon Forever Mashup | Amit Vedwal | Shreya Ghoshal | Arijit Singh | Romy | Romantic Songs 2026",
-                  "artiest": "Amit Vedwal",
-                  "views": 185816
-                },
-                {
                   "video": "41Z2B7wek0E",
                   "titel": "Vishal Mishra Mashup 2024 | Amit Vedwal | Khoobsurat | Pehle Bhi Main | Zihaal e Miskin | Sad Mashup",
                   "artiest": "Amit Vedwal",
@@ -4915,7 +4909,11 @@
     "doneer_knop": "Trakteer",
     "doneer_tekst": "De radio is gratis en zonder reclame. Een kleine bijdrage houdt ons in de lucht.",
     "doneer_icoon": "",
-    "lockberichten": "Welkom op Heiligenweg FM "
+    "lockberichten": "Welkom op Heiligenweg FM ",
+    "kapot": [
+      "VWvkSNz4pzI",
+      "jGqSH18etdA"
+    ]
   },
   "zenders": []
 }
