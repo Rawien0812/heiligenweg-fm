@@ -15,6 +15,14 @@
 <meta name="description" content="Luister gratis en zonder reclame naar Heiligenweg FM: Surinaamse hits, baithak gana, Bollywood, soul en bhajans. Dag en nacht live op je telefoon, computer en tv. Doe ook een verzoekje!">
 <link rel="canonical" href="https://rawien0812.github.io/heiligenweg-fm/">
 <meta name="theme-color" content="#e8202a">
+<!-- Installeren als app (beginscherm) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Heiligenweg FM">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- Delen op Facebook, WhatsApp, LinkedIn en X: titel, inleiding en afbeelding -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Heiligenweg FM">
@@ -1135,6 +1143,33 @@ body.nl.nl-mob:not(.tv) .nl-menu { top: 60px; }
   body.nl:not(.tv):not(.nl-mob) .dash > .tv { width: min(100%, calc((100dvh - 470px) * 16 / 9)); }
 }
 @media (prefers-reduced-motion: reduce) { body.nl .nl-menu { transition: none; } }
+/* ---------- Installeren als app: banner, knop en uitleg voor iPhone ---------- */
+.nl-inst, .nl-instblad { display: none; }
+body.nl:not(.tv) .nl-inst:not([hidden]) { display: flex; align-items: center; gap: 12px; position: fixed; z-index: 28; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  max-width: 460px; margin: 0 auto; padding: 12px 12px 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.22), 0 0 0 1px var(--nl-lijn); animation: nlOmhoog .35s ease; }
+body.nl:not(.tv):not(.nl-mob) .nl-inst:not([hidden]) { left: auto; right: 24px; bottom: 24px; width: 380px; }
+@keyframes nlOmhoog { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.nl-inst img { width: 46px; height: 46px; flex: none; }
+.nl-inst div { flex: 1; min-width: 0; }
+.nl-inst b { display: block; font: 700 .92rem/1.25 var(--nl-sans); color: var(--nl-ink); }
+.nl-inst small { display: block; font: 400 .76rem/1.3 var(--nl-sans); color: var(--nl-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nl-inst b { font-size: .95rem; }
+@media (max-width: 430px) { .nl-inst small { display: none; } .nl-inst .i-ja { padding: 10px 14px; } }
+.nl-inst img { width: 42px; height: 42px; }
+.nl-inst .i-ja { flex: none; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--nl-grad); color: #fff; font: 700 .85rem/1 var(--nl-sans); cursor: pointer; }
+.nl-inst .i-nee { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--nl-bg); color: var(--nl-muted); cursor: pointer; font: 600 .8rem/1 var(--nl-sans); }
+body.nl:not(.tv) .nl-instblad:not([hidden]) { display: grid; place-items: end center; position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.nl-instblad .blad { width: min(100%, 480px); background: #fff; border-radius: 22px 22px 0 0; padding: 22px 22px calc(22px + env(safe-area-inset-bottom, 0px)); animation: nlOmhoog .3s ease; position: relative; }
+.nl-instblad h3 { margin: 0 0 4px; font: 400 1.5rem/1.15 var(--nl-serif); color: var(--nl-ink); padding-right: 36px; }
+.nl-instblad p { margin: 0 0 14px; font: 400 .86rem/1.4 var(--nl-sans); color: var(--nl-muted); }
+.nl-instblad ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.nl-instblad li { counter-increment: s; display: flex; align-items: center; gap: 12px; background: var(--nl-bg); border-radius: 14px; padding: 12px 14px; font: 500 .92rem/1.35 var(--nl-sans); color: var(--nl-ink); }
+.nl-instblad li::before { content: counter(s); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--nl-grad); color: #fff; display: grid; place-items: center; font: 800 .82rem/1 var(--nl-sans); }
+.nl-instblad li svg { width: 22px; height: 22px; flex: none; fill: none; stroke: #0a84ff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; margin-left: auto; }
+.nl-instblad .dicht { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--nl-bg); cursor: pointer; font: 600 .9rem/1 var(--nl-sans); color: var(--nl-muted); }
+.nl-instblad small { display: block; margin-top: 12px; font: 400 .76rem/1.4 var(--nl-sans); color: var(--nl-muted); }
+.nl-nav .nl-instknop[hidden], .nl-menu .nl-instknop[hidden] { display: none !important; }
+
 /* PiP-knop op de telefoon: klein icoontje rechtsboven in de speler */
 body.nl.nl-mob:not(.tv) .radio .ctl-side:has(#pipKnop:not([hidden])) { display: block; }
 body.nl.nl-mob:not(.tv) .radio .ctl-side #mute, body.nl.nl-mob:not(.tv) .radio .ctl-side #vol { display: none; }
@@ -3711,6 +3746,58 @@ function zetCredits(el, naam) {
       }
     } catch (e) {}
   }, 1000);
+})();
+
+// ---------- Installeren als app op je telefoon/computer (beginscherm-icoon) ----------
+(function () {
+  const B = document.body;
+  try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
+  const alsApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let prompt = null;
+  const naam = () => (($("siteTitle") || {}).textContent || "Heiligenweg FM").trim();
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  const DEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  const DL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  // knop in het ☰-menu (telefoon) en in de menubalk (computer)
+  const menu = document.querySelector(".nl-menu"), nav = document.querySelector(".nl-nav");
+  const mk = document.createElement("button"); mk.type = "button"; mk.className = "nl-instknop"; mk.innerHTML = DL + "Installeer als app"; mk.hidden = true;
+  if (menu) menu.insertBefore(mk, menu.firstChild);
+  const nk = document.createElement("button"); nk.type = "button"; nk.className = "nl-instknop"; nk.innerHTML = DL + "<span>Installeer</span>"; nk.hidden = true;
+  if (nav) nav.appendChild(nk);
+  // banner (één keer, na een halve minuut luisteren)
+  const ban = document.createElement("div"); ban.className = "nl-inst"; ban.hidden = true; ban.setAttribute("role", "dialog"); ban.setAttribute("aria-label", "Installeer de app");
+  ban.innerHTML = '<img src="images/icons/icon-192.png" alt=""><div><b></b><small>Op je beginscherm, met één tik open</small></div><button type="button" class="i-ja">Installeer</button><button type="button" class="i-nee" aria-label="Niet nu">✕</button>';
+  B.appendChild(ban);
+  // uitleg voor iPhone/iPad (daar kan het alleen via Deel → Zet op beginscherm)
+  const blad = document.createElement("div"); blad.className = "nl-instblad"; blad.hidden = true; blad.setAttribute("role", "dialog"); blad.setAttribute("aria-modal", "true");
+  blad.innerHTML = '<div class="blad"><button type="button" class="dicht" aria-label="Sluiten">✕</button><h3></h3><p>Zo zet je de radio als app op je beginscherm:</p><ol>' +
+    `<li><span>Tik op het <b>Deel-icoon</b></span>${DEEL}</li><li><span>Kies <b>Zet op beginscherm</b></span>${PLUS}</li><li><span>Tik rechtsboven op <b>Voeg toe</b></span></li></ol>` +
+    '<small>In Safari staat het Deel-icoon onderin (of bovenin op de iPad); in Chrome rechtsboven in de adresbalk. Daarna open je de radio met het icoon, schermvullend en zonder adresbalk.</small></div>';
+  B.appendChild(blad);
+  const kan = () => !alsApp() && (prompt || IOS);
+  function bij() {
+    const k = !!kan();
+    mk.hidden = !k; nk.hidden = !(k && prompt);              // computer: alleen als de browser het echt kan
+    ban.querySelector("b").textContent = `${naam()} als app`;
+    blad.querySelector("h3").textContent = `${naam()} installeren`;
+  }
+  async function installeer() {
+    ban.hidden = true;
+    if (prompt) { try { prompt.prompt(); await prompt.userChoice; } catch (e) {} prompt = null; bij(); return; }
+    if (IOS) blad.hidden = false;
+  }
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); prompt = e; bij(); });
+  window.addEventListener("appinstalled", () => { prompt = null; ban.hidden = true; bij(); try { localStorage.setItem("hfm-install-dicht", String(Date.now() + 3650 * 864e5)); } catch (e) {} });
+  [mk, nk, ban.querySelector(".i-ja")].forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); installeer(); }));
+  ban.querySelector(".i-nee").addEventListener("click", () => { ban.hidden = true; try { localStorage.setItem("hfm-install-dicht", String(Date.now())); } catch (e) {} });
+  blad.addEventListener("click", (e) => { if (e.target === blad || e.target.closest(".dicht")) blad.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") blad.hidden = true; });
+  bij();
+  setTimeout(() => {                                       // banner: niet in de app zelf, niet op de tv, en na sluiten 30 dagen niet
+    let dicht = 0; try { dicht = +localStorage.getItem("hfm-install-dicht") || 0; } catch (e) {}
+    if (!kan() || B.classList.contains("tv") || Date.now() - dicht < 30 * 864e5) return;
+    bij(); ban.hidden = false;
+  }, 30000);
 })();
 </script>
 </body>
