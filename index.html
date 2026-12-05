@@ -3317,6 +3317,38 @@ function nuVideoId() {
   try { const d = player && player.getVideoData && player.getVideoData(); if (d && /^[\w-]{11}$/.test(d.video_id || "")) return [null, d.video_id]; } catch (e) {}
   return /[?&]v=([\w-]{6,})/.exec(($("ytLink") || {}).href || "");
 }
+// Schone titel voor het scherm: ruis eruit, kanaal/label eruit, HOOFDLETTERS netjes. Lukt het niet, dan de originele titel.
+function schoneTitel(titel, kanaal) {
+  const orig = String(titel || "").trim();
+  if (!orig) return orig;
+  const RUIS = /(official|music\s*video|musicvideo|lyric|lyrics|video|audio|visuali[sz]er|\b4k\b|\bhd\b|kbps|\bprod\b|prod\.|produced|full\s*song|karaoke version|out now)/i;
+  let t = " " + orig + " ";
+  t = t.replace(/[\(\[][^\)\]]*[\)\]]/g, (m) => (RUIS.test(m) ? " " : m));          // (Official Video), [320 KBPS] …
+  t = t.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu, " ");                               // #music, @kanaal
+  t = t.replace(/\s+I\s+/g, " | ").replace(/\s*\|\|\s*/g, " | ").replace(/\s*-{2,}\s*/g, " | ").replace(/\s+[•·]\s+/g, " | ");
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "");
+  const kn = norm(kanaal).replace(/^(muziekformatie|music|channel)/, "");
+  const LABEL = /\b(records?|productions?|promotions?|entertainment|studio|music\s+(by|arranged)|arranged\s+by|prod\.?|showband|channel|album)\b/i;
+  let delen = t.split("|").map((d) => d.trim()).filter(Boolean);
+  delen = delen.filter((d, i) => {
+    const n = norm(d);
+    if (!n) return false;
+    if (/^\d{4}$/.test(n)) return false;                                            // jaartal
+    if (kn && kn.length > 3 && (n === kn || kn.includes(n) || n.includes(kn)) && delen.length > 1) return false;   // kanaalnaam
+    if (i > 0 && (LABEL.test(d) || RUIS.test(d))) return false;                      // label/ruis (niet het eerste deel)
+    return true;
+  });
+  if (!delen.length) return orig;
+  let s = delen.slice(0, 2).join(" · ");
+  s = s.replace(/^\s*\d{1,2}\s*[.)]?\s+(?=\p{L})/u, "")                              // tracknummer "10. "
+       .replace(/\s*[\(\[]\s*[\)\]]/g, "").replace(/\s{2,}/g, " ").replace(/^[\s\-–|·:]+|[\s\-–|·:]+$/g, "");
+  const letters = s.replace(/[^\p{L}]/gu, ""), hoofd = letters.replace(/[^\p{Lu}]/gu, "");
+  if (letters.length > 4 && hoofd.length / letters.length > 0.7) {                 // ALLES HOOFDLETTERS → Netjes Zo
+    s = s.toLowerCase().replace(/(^|[\s(\[\-/&·"'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Ft|Feat)\b\.?/g, "ft.").replace(/\bX\b/g, "x");
+  }
+  return s.length >= 2 ? s : orig;
+}
+const toonTitel = () => schoneTitel(lcdRaw.lcdTitle || "", lcdRaw.lcdArtist || "");   // titel zoals hij op schermen verschijnt
 // "Credits to: <kanaal>" onder de titel (kanaal/artiest blijft rood, het voorvoegsel grijs)
 function zetCredits(el, naam) {
   naam = String(naam || "").split(" · ").filter((d) => d && !/^(nieuw|aanvraag)$/i.test(d.trim()) && !/^\d+\s*bpm$/i.test(d.trim())).join(" · ");   // alleen kanaal/artiest
@@ -3469,7 +3501,7 @@ function zetCredits(el, naam) {
   let laatsteFoto = "";
   function bij() {
     if (B.classList.contains("tv")) return;
-    const titel = lcdRaw.lcdTitle || $("lcdTitle").textContent || "";
+    const titel = lcdRaw.lcdTitle ? toonTitel() : $("lcdTitle").textContent || "";
     zet("nlTitel", titel); zetCredits($("nlArtiest"), lcdRaw.lcdArtist || ""); zet("nlMtitel", titel);
     const naam = $("siteTitle").textContent.trim();
     zet("nlLogo", naam.split(/\s+/).filter(Boolean).map((w) => w.length <= 3 ? w : w[0]).join("").toUpperCase().slice(0, 4) || "FM");
@@ -3504,7 +3536,7 @@ function zetCredits(el, naam) {
   const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   setInterval(() => {
     if (!B.classList.contains("tv") || document.hidden) return;
-    zet("kTitel", lcdRaw.lcdTitle || ""); zetCredits($("kArt"), lcdRaw.lcdArtist || "");
+    zet("kTitel", toonTitel()); zetCredits($("kArt"), lcdRaw.lcdArtist || "");
     const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
     zet("kBlok", nuB && nuB.naam ? " · " + nuB.naam : "");
     zet("kLogo", ($("nlLogo") && $("nlLogo").textContent) || "HFM");
@@ -3553,7 +3585,7 @@ function zetCredits(el, naam) {
       q("pp").onclick = () => $("play").click();
       q("volg").onclick = () => $("next").click();
       const bij = () => {
-        q("t").textContent = lcdRaw.lcdTitle || "";
+        q("t").textContent = toonTitel();
         const art = String(lcdRaw.lcdArtist || "").split(" · ").filter((x) => x && !/^(nieuw|aanvraag)$/i.test(x.trim()) && !/^\d+\s*bpm$/i.test(x.trim())).join(" · ");
         const a = q("a"); if (a.dataset.v !== art) { a.dataset.v = art; a.textContent = ""; if (art) { const c = d.createElement("span"); c.className = "c"; c.textContent = "Credits to: "; a.append(c, art); } }
         const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
@@ -3618,7 +3650,7 @@ function zetCredits(el, naam) {
     const nuB = typeof isLive === "function" && isLive() && typeof activeLiveBlock === "function" ? activeLiveBlock() : null;
     ctx.fillStyle = "#16161a"; ctx.font = "700 15px Inter, system-ui, sans-serif"; ctx.fillText("NU ON-AIR" + (nuB && nuB.naam ? " · " + nuB.naam.toUpperCase() : ""), TX + 20, 68);
     ctx.font = "400 34px 'DM Serif Display', Georgia, serif";
-    const tl = regels(lcdRaw.lcdTitle || "Heiligenweg FM", TW, 3); tl.forEach((r, i) => ctx.fillText(r, TX, 118 + i * 38));
+    const tl = regels(toonTitel() || "Heiligenweg FM", TW, 3); tl.forEach((r, i) => ctx.fillText(r, TX, 118 + i * 38));
     const art = String(lcdRaw.lcdArtist || "").split(" · ").filter((x) => x && !/^(nieuw|aanvraag)$/i.test(x.trim()) && !/^\d+\s*bpm$/i.test(x.trim())).join(" · ");
     let y = 118 + tl.length * 38 + 10;
     if (art) { ctx.font = "600 14px Inter, system-ui, sans-serif"; ctx.fillStyle = "#8a8a94"; ctx.fillText("CREDITS TO:", TX, y); const cw = ctx.measureText("CREDITS TO: ").width;
@@ -3717,7 +3749,8 @@ function zetCredits(el, naam) {
     img.src = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
   }
 
-  let sleutel = "", posTel = 0;
+  let sleutel = "";
+  try { if (ms.setPositionState) ms.setPositionState(); } catch (e) {}   // eventuele oude balk wissen
   setInterval(() => {
     try {
       const titel = lcdRaw.lcdTitle || "";
@@ -3739,13 +3772,10 @@ function zetCredits(el, naam) {
       const k = [titel, regel, hoes[0].src].join("|");
       if (k !== sleutel) {                               // alleen bijwerken als er echt iets verandert
         sleutel = k;
-        ms.metadata = new MediaMetadata({ title: titel, artist: regel, album: balk, artwork: hoes });
+        ms.metadata = new MediaMetadata({ title: toonTitel() || titel, artist: regel, album: balk, artwork: hoes });
       }
       ms.playbackState = playing ? "playing" : "paused";
-      if (++posTel % 5 === 0 || posTel === 1) {           // voortgangsbalk om de 5 seconden (telefoon telt zelf verder)
-        let t = 0, d = 0; try { if (ready) { t = player.getCurrentTime() || 0; d = player.getDuration() || 0; } } catch (e) {}
-        if (d > 0 && ms.setPositionState) ms.setPositionState({ duration: d, position: Math.min(t, d), playbackRate: 1 });
-      }
+      // Geen voortgangsbalk doorgeven: dan toont de telefoon ⏮ ⏭ (vorig/volgend) in plaats van 10 sec terug/vooruit
     } catch (e) {}
   }, 1000);
 })();
