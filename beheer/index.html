@@ -117,12 +117,23 @@ section.panel.fold:has(.panel-body:not([hidden])) .panel-head { border-bottom: 1
 .zenders { display: grid; gap: 14px; }
 
 ol.tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.track { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, .8fr) 64px auto; gap: 8px; align-items: center; background: var(--field); border-radius: 8px; padding: 8px; }
+.track { display: grid; grid-template-columns: 26px 70px minmax(0, 1fr) minmax(0, .8fr) 64px auto; gap: 8px; align-items: center; background: var(--field); border-radius: 8px; padding: 8px; }
 .track .kind { font: 1rem/1 var(--mono); text-align: center; padding: 5px 0; border-radius: 4px; background: #000; color: var(--sr-yellow); }
 .track .kind.pl { background: var(--gold); color: #2a1a00; }
 .track input { padding: 6px 8px; }
 .track .tools { display: flex; gap: 4px; }
 .track .tools .icon { width: 32px; height: 32px; }
+/* slepen om te sorteren */
+.track .greep { display: grid; place-items: center; width: 26px; height: 100%; min-height: 34px; border: 0; background: none; padding: 0; color: #9aa59c; font-size: 1.15rem; line-height: 1;
+  cursor: grab; touch-action: none; border-radius: 6px; user-select: none; -webkit-user-select: none; }
+.track .greep:hover { background: var(--soft, #eef2ec); color: var(--ink); }
+.track .greep:focus-visible { outline: 3px solid var(--accent, #2f7a3a); outline-offset: 1px; }
+.track.sleept { opacity: .35; }
+.sleep-kloon { position: fixed; z-index: 100; pointer-events: none; box-shadow: 0 18px 40px rgba(0,0,0,.25); transform: rotate(-.6deg); opacity: .96; }
+.sleep-kloon details.nrs { display: none; }
+.drop-lijn { list-style: none; height: 4px; border-radius: 4px; background: var(--accent, #2f7a3a); margin: -2px 0; box-shadow: 0 0 0 3px rgba(47,122,58,.18); }
+body.aan-het-slepen, body.aan-het-slepen * { cursor: grabbing !important; user-select: none !important; }
+body.aan-het-slepen ol.tracks details.nrs { display: none; }   /* tijdens slepen: alleen compacte rijen */
 details.nrs { grid-column: 1 / -1; border-top: 1px dashed var(--line, #ddd); padding-top: 6px; }
 details.nrs > summary { cursor: pointer; list-style: none; font-size: .86rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 2px 4px; }
 details.nrs > summary::-webkit-details-marker { display: none; }
@@ -149,8 +160,9 @@ details.nrs[open] .nrs-pijl { display: inline-block; transform: rotate(90deg); }
 .nrs-lijst li.uit .nrs-knop { color: var(--accent); }
 @media (max-width: 640px) { .nrs-lijst li { grid-template-columns: 40px minmax(0, 1fr) auto; } .nrs-lijst li .nrs-onair { grid-column: 2; justify-self: start; } .nrs-lijst img { width: 40px; height: 30px; } }
 @media (max-width: 640px) {
-  .track { grid-template-columns: 60px minmax(0, 1fr); }
-  .track .artist, .track .tools, .track .bpm { grid-column: 2; }
+  .track { grid-template-columns: 26px 60px minmax(0, 1fr); }
+  .track .artist, .track .tools, .track .bpm { grid-column: 3; }
+  .track .greep { grid-row: 1 / span 4; align-self: stretch; }
   .track .bpm { max-width: 120px; }
 }
 .artists { display: grid; gap: 8px; background: rgba(0,0,0,.2); border-radius: 10px; padding: 12px; }
@@ -1566,6 +1578,44 @@ async function fetchTitle(vid) {
 const ytUrl = (n) => n.lijst ? `https://www.youtube.com/playlist?list=${n.lijst}` : `https://www.youtube.com/watch?v=${n.video}`;
 
 // ---------- Zenders tekenen ----------
+// Rijen verslepen (muis én vinger): een zwevende kopie volgt de aanwijzer, een groene lijn laat zien waar hij landt.
+function startSlepen(e, li, ol, arr, van) {
+  if (e.button !== undefined && e.button !== 0) return;
+  e.preventDefault();
+  const rijen = [...ol.querySelectorAll(":scope > li.track")];
+  if (rijen.length < 2) return;
+  const r0 = li.getBoundingClientRect(), dy = e.clientY - r0.top;
+  const kloon = li.cloneNode(true); kloon.classList.add("sleep-kloon");
+  kloon.style.width = r0.width + "px"; kloon.style.left = r0.left + "px"; kloon.style.top = r0.top + "px";
+  document.body.appendChild(kloon); li.classList.add("sleept"); document.body.classList.add("aan-het-slepen");
+  const lijn = document.createElement("li"); lijn.className = "drop-lijn"; lijn.setAttribute("aria-hidden", "true");
+  let naar = van, y = e.clientY, scrollTimer = null;
+  const plaats = () => {
+    kloon.style.top = (y - dy) + "px";
+    naar = rijen.length;                                   // waar landt hij? vóór de eerste rij waarvan het midden onder de aanwijzer ligt
+    for (let i = 0; i < rijen.length; i++) { const r = rijen[i].getBoundingClientRect(); if (y < r.top + Math.min(r.height, 60) / 2) { naar = i; break; } }
+    const voor = rijen[naar] || null;
+    if (voor) ol.insertBefore(lijn, voor); else ol.insertBefore(lijn, rijen[rijen.length - 1].nextSibling);
+  };
+  const beweeg = (ev) => { y = ev.clientY; plaats(); };
+  const autoScroll = () => {                               // vlakbij de rand: pagina meescrollen
+    const rand = 70, h = window.innerHeight;
+    if (y < rand) window.scrollBy(0, -12); else if (y > h - rand) window.scrollBy(0, 12);
+    plaats(); scrollTimer = requestAnimationFrame(autoScroll);
+  };
+  const klaar = (ev) => {
+    cancelAnimationFrame(scrollTimer);
+    document.removeEventListener("pointermove", beweeg); document.removeEventListener("pointerup", klaar); document.removeEventListener("pointercancel", klaar);
+    kloon.remove(); lijn.remove(); li.classList.remove("sleept"); document.body.classList.remove("aan-het-slepen");
+    if (ev.type === "pointercancel") return;
+    let doel = naar > van ? naar - 1 : naar;                // index na het weghalen van de rij zelf
+    if (doel === van) return;
+    const [item] = arr.splice(van, 1); arr.splice(doel, 0, item);
+    setDirty(true); renderZenders();
+  };
+  document.addEventListener("pointermove", beweeg); document.addEventListener("pointerup", klaar); document.addEventListener("pointercancel", klaar);
+  plaats(); scrollTimer = requestAnimationFrame(autoScroll);
+}
 function move(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
 function iconBtn(label, text, onClick, cls = "") {
   const b = document.createElement("button");
@@ -1764,7 +1814,17 @@ function tracksBlock(z, key, emptyText, opts = {}) {
       const v = bpm.value.replace(/[^0-9]/g, "").slice(0, 3); if (bpm.value !== v) bpm.value = v;
       if (v) n.bpm = +v; else delete n.bpm; setDirty(true);
     });
-    li.append(kind, t, a, bpm, tl);
+    const greep = document.createElement("button"); greep.type = "button"; greep.className = "greep"; greep.textContent = "⠿";
+    greep.title = "Slepen om te verplaatsen (of pijltje omhoog/omlaag)"; greep.setAttribute("aria-label", `Verplaats ${n.titel || "deze rij"}: slepen, of pijltje omhoog/omlaag`);
+    greep.addEventListener("keydown", (e) => {                       // toetsenbord: pijltjes verplaatsen
+      const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!d) return;
+      e.preventDefault(); const j = ni + d; if (j < 0 || j >= z.nummers.length) return;
+      move(z.nummers, ni, d); setDirty(true); renderZenders();
+      requestAnimationFrame(() => { const g = document.getElementById(`${key}-n${j}-titel`); const h = g && g.closest(".track") && g.closest(".track").querySelector(".greep"); if (h) h.focus(); });
+    });
+    greep.addEventListener("pointerdown", (e) => startSlepen(e, li, ol, z.nummers, ni));
+    li.dataset.idx = ni;
+    li.append(greep, kind, t, a, bpm, tl);
     if (n.lijst) li.appendChild(nummersPaneel(n));            // uitklapbaar: alle nummers van dit kanaal/deze lijst
     ol.appendChild(li);
   });
